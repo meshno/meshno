@@ -1,0 +1,21 @@
+{
+ "command": "written by hand",
+ "datasets": [
+  {
+   "what": "The island, its districts and places, all invented",
+   "name": "MeshNO, invented",
+   "url": "https://meshno.github.io/",
+   "licence": {
+    "name": "CC0 1.0",
+    "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   "files": [
+    "areas.json",
+    "places.json",
+    "zones.district.json",
+    "zones.json"
+   ],
+   "invented": true
+  }
+ ]
+}

@@ -1,0 +1,21 @@
+name: A country’s regions, names, channels or settings
+description: Something is wrong or has changed in a country
+labels: [country]
+body:
+  - type: input
+    id: country
+    attributes:
+      label: Country
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What is wrong, and what should it be?
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Where does that come from?
+      description: An official source, or where the community agreed on it

@@ -1,0 +1,1311 @@
+no	no	Norway
+europe	no	Europe
+eu	no	Europe
+no-vest	landsdel	Vestlandet
+no-ost	landsdel	Østlandet
+no-sor	landsdel	Sørlandet
+no-midt	landsdel	Midt-Norge
+no-nord	landsdel	Nord-Norge
+no-03	fylke	Oslo
+no-11	fylke	Rogaland
+no-15	fylke	Møre og Romsdal
+no-18	fylke	Nordland
+no-31	fylke	Østfold
+no-32	fylke	Akershus
+no-33	fylke	Buskerud
+no-34	fylke	Innlandet
+no-39	fylke	Vestfold
+no-40	fylke	Telemark
+no-42	fylke	Agder
+no-46	fylke	Vestland
+no-50	fylke	Trøndelag
+no-55	fylke	Troms
+no-56	fylke	Finnmark
+no-0301	kommune	Oslo
+no-1101	kommune	Eigersund
+no-1103	kommune	Stavanger
+no-1106	kommune	Haugesund
+no-1108	kommune	Sandnes
+no-1111	kommune	Sokndal
+no-1112	kommune	Lund
+no-1114	kommune	Bjerkreim
+no-1119	kommune	Hå
+no-1120	kommune	Klepp
+no-1121	kommune	Time
+no-1122	kommune	Gjesdal
+no-1124	kommune	Sola
+no-1127	kommune	Randaberg
+no-1130	kommune	Strand
+no-1133	kommune	Hjelmeland
+no-1134	kommune	Suldal
+no-1135	kommune	Sauda
+no-1144	kommune	Kvitsøy
+no-1145	kommune	Bokn
+no-1146	kommune	Tysvær
+no-1149	kommune	Karmøy
+no-1151	kommune	Utsira
+no-1160	kommune	Vindafjord
+no-1505	kommune	Kristiansund
+no-1506	kommune	Molde
+no-1508	kommune	Ålesund
+no-1511	kommune	Vanylven
+no-1514	kommune	Sande
+no-1515	kommune	Herøy
+no-1516	kommune	Ulstein
+no-1517	kommune	Hareid
+no-1520	kommune	Ørsta
+no-1525	kommune	Stranda
+no-1528	kommune	Sykkylven
+no-1531	kommune	Sula
+no-1532	kommune	Giske
+no-1535	kommune	Vestnes
+no-1539	kommune	Rauma
+no-1547	kommune	Aukra
+no-1554	kommune	Averøy
+no-1557	kommune	Gjemnes
+no-1560	kommune	Tingvoll
+no-1563	kommune	Sunndal
+no-1566	kommune	Surnadal
+no-1573	kommune	Smøla
+no-1576	kommune	Aure
+no-1577	kommune	Volda
+no-1578	kommune	Fjord
+no-1579	kommune	Hustadvika
+no-1580	kommune	Haram
+no-1804	kommune	Bodø
+no-1806	kommune	Narvik
+no-1811	kommune	Bindal
+no-1812	kommune	Sømna
+no-1813	kommune	Brønnøy
+no-1815	kommune	Vega
+no-1816	kommune	Vevelstad
+no-1818	kommune	Herøy
+no-1820	kommune	Alstahaug
+no-1822	kommune	Leirfjord
+no-1824	kommune	Vefsn
+no-1825	kommune	Grane
+no-1826	kommune	Hattfjelldal
+no-1827	kommune	Dønna
+no-1828	kommune	Nesna
+no-1832	kommune	Hemnes
+no-1833	kommune	Rana
+no-1834	kommune	Lurøy
+no-1835	kommune	Træna
+no-1836	kommune	Rødøy
+no-1837	kommune	Meløy
+no-1838	kommune	Gildeskål
+no-1839	kommune	Beiarn
+no-1840	kommune	Saltdal
+no-1841	kommune	Fauske
+no-1845	kommune	Sørfold
+no-1848	kommune	Steigen
+no-1851	kommune	Lødingen
+no-1853	kommune	Evenes
+no-1856	kommune	Røst
+no-1857	kommune	Værøy
+no-1859	kommune	Flakstad
+no-1860	kommune	Vestvågøy
+no-1865	kommune	Vågan
+no-1866	kommune	Hadsel
+no-1867	kommune	Bø
+no-1868	kommune	Øksnes
+no-1870	kommune	Sortland
+no-1871	kommune	Andøy
+no-1874	kommune	Moskenes
+no-1875	kommune	Hamarøy
+no-3101	kommune	Halden
+no-3103	kommune	Moss
+no-3105	kommune	Sarpsborg
+no-3107	kommune	Fredrikstad
+no-3110	kommune	Hvaler
+no-3112	kommune	Råde
+no-3114	kommune	Våler
+no-3116	kommune	Skiptvet
+no-3118	kommune	Indre Østfold
+no-3120	kommune	Rakkestad
+no-3122	kommune	Marker
+no-3124	kommune	Aremark
+no-3201	kommune	Bærum
+no-3203	kommune	Asker
+no-3205	kommune	Lillestrøm
+no-3207	kommune	Nordre Follo
+no-3209	kommune	Ullensaker
+no-3212	kommune	Nesodden
+no-3214	kommune	Frogn
+no-3216	kommune	Vestby
+no-3218	kommune	Ås
+no-3220	kommune	Enebakk
+no-3222	kommune	Lørenskog
+no-3224	kommune	Rælingen
+no-3226	kommune	Aurskog-Høland
+no-3228	kommune	Nes
+no-3230	kommune	Gjerdrum
+no-3232	kommune	Nittedal
+no-3234	kommune	Lunner
+no-3236	kommune	Jevnaker
+no-3238	kommune	Nannestad
+no-3240	kommune	Eidsvoll
+no-3242	kommune	Hurdal
+no-3301	kommune	Drammen
+no-3303	kommune	Kongsberg
+no-3305	kommune	Ringerike
+no-3310	kommune	Hole
+no-3312	kommune	Lier
+no-3314	kommune	Øvre Eiker
+no-3316	kommune	Modum
+no-3318	kommune	Krødsherad
+no-3320	kommune	Flå
+no-3322	kommune	Nesbyen
+no-3324	kommune	Gol
+no-3326	kommune	Hemsedal
+no-3328	kommune	Ål
+no-3330	kommune	Hol
+no-3332	kommune	Sigdal
+no-3334	kommune	Flesberg
+no-3336	kommune	Rollag
+no-3338	kommune	Nore og Uvdal
+no-3401	kommune	Kongsvinger
+no-3403	kommune	Hamar
+no-3405	kommune	Lillehammer
+no-3407	kommune	Gjøvik
+no-3411	kommune	Ringsaker
+no-3412	kommune	Løten
+no-3413	kommune	Stange
+no-3414	kommune	Nord-Odal
+no-3415	kommune	Sør-Odal
+no-3416	kommune	Eidskog
+no-3417	kommune	Grue
+no-3418	kommune	Åsnes
+no-3419	kommune	Våler
+no-3420	kommune	Elverum
+no-3421	kommune	Trysil
+no-3422	kommune	Åmot
+no-3423	kommune	Stor-Elvdal
+no-3424	kommune	Rendalen
+no-3425	kommune	Engerdal
+no-3426	kommune	Tolga
+no-3427	kommune	Tynset
+no-3428	kommune	Alvdal
+no-3429	kommune	Folldal
+no-3430	kommune	Os
+no-3431	kommune	Dovre
+no-3432	kommune	Lesja
+no-3433	kommune	Skjåk
+no-3434	kommune	Lom
+no-3435	kommune	Vågå
+no-3436	kommune	Nord-Fron
+no-3437	kommune	Sel
+no-3438	kommune	Sør-Fron
+no-3439	kommune	Ringebu
+no-3440	kommune	Øyer
+no-3441	kommune	Gausdal
+no-3442	kommune	Østre Toten
+no-3443	kommune	Vestre Toten
+no-3446	kommune	Gran
+no-3447	kommune	Søndre Land
+no-3448	kommune	Nordre Land
+no-3449	kommune	Sør-Aurdal
+no-3450	kommune	Etnedal
+no-3451	kommune	Nord-Aurdal
+no-3452	kommune	Vestre Slidre
+no-3453	kommune	Øystre Slidre
+no-3454	kommune	Vang
+no-3901	kommune	Horten
+no-3903	kommune	Holmestrand
+no-3905	kommune	Tønsberg
+no-3907	kommune	Sandefjord
+no-3909	kommune	Larvik
+no-3911	kommune	Færder
+no-4001	kommune	Porsgrunn
+no-4003	kommune	Skien
+no-4005	kommune	Notodden
+no-4010	kommune	Siljan
+no-4012	kommune	Bamble
+no-4014	kommune	Kragerø
+no-4016	kommune	Drangedal
+no-4018	kommune	Nome
+no-4020	kommune	Midt-Telemark
+no-4022	kommune	Seljord
+no-4024	kommune	Hjartdal
+no-4026	kommune	Tinn
+no-4028	kommune	Kviteseid
+no-4030	kommune	Nissedal
+no-4032	kommune	Fyresdal
+no-4034	kommune	Tokke
+no-4036	kommune	Vinje
+no-4201	kommune	Risør
+no-4202	kommune	Grimstad
+no-4203	kommune	Arendal
+no-4204	kommune	Kristiansand
+no-4205	kommune	Lindesnes
+no-4206	kommune	Farsund
+no-4207	kommune	Flekkefjord
+no-4211	kommune	Gjerstad
+no-4212	kommune	Vegårshei
+no-4213	kommune	Tvedestrand
+no-4214	kommune	Froland
+no-4215	kommune	Lillesand
+no-4216	kommune	Birkenes
+no-4217	kommune	Åmli
+no-4218	kommune	Iveland
+no-4219	kommune	Evje og Hornnes
+no-4220	kommune	Bygland
+no-4221	kommune	Valle
+no-4222	kommune	Bykle
+no-4223	kommune	Vennesla
+no-4224	kommune	Åseral
+no-4225	kommune	Lyngdal
+no-4226	kommune	Hægebostad
+no-4227	kommune	Kvinesdal
+no-4228	kommune	Sirdal
+no-4601	kommune	Bergen
+no-4602	kommune	Kinn
+no-4611	kommune	Etne
+no-4612	kommune	Sveio
+no-4613	kommune	Bømlo
+no-4614	kommune	Stord
+no-4615	kommune	Fitjar
+no-4616	kommune	Tysnes
+no-4617	kommune	Kvinnherad
+no-4618	kommune	Ullensvang
+no-4619	kommune	Eidfjord
+no-4620	kommune	Ulvik
+no-4621	kommune	Voss
+no-4622	kommune	Kvam
+no-4623	kommune	Samnanger
+no-4624	kommune	Bjørnafjorden
+no-4625	kommune	Austevoll
+no-4626	kommune	Øygarden
+no-4627	kommune	Askøy
+no-4628	kommune	Vaksdal
+no-4629	kommune	Modalen
+no-4630	kommune	Osterøy
+no-4631	kommune	Alver
+no-4632	kommune	Austrheim
+no-4633	kommune	Fedje
+no-4634	kommune	Masfjorden
+no-4635	kommune	Gulen
+no-4636	kommune	Solund
+no-4637	kommune	Hyllestad
+no-4638	kommune	Høyanger
+no-4639	kommune	Vik
+no-4640	kommune	Sogndal
+no-4641	kommune	Aurland
+no-4642	kommune	Lærdal
+no-4643	kommune	Årdal
+no-4644	kommune	Luster
+no-4645	kommune	Askvoll
+no-4646	kommune	Fjaler
+no-4647	kommune	Sunnfjord
+no-4648	kommune	Bremanger
+no-4649	kommune	Stad
+no-4650	kommune	Gloppen
+no-4651	kommune	Stryn
+no-5001	kommune	Trondheim
+no-5006	kommune	Steinkjer
+no-5007	kommune	Namsos
+no-5014	kommune	Frøya
+no-5020	kommune	Osen
+no-5021	kommune	Oppdal
+no-5022	kommune	Rennebu
+no-5025	kommune	Røros
+no-5026	kommune	Holtålen
+no-5027	kommune	Midtre Gauldal
+no-5028	kommune	Melhus
+no-5029	kommune	Skaun
+no-5031	kommune	Malvik
+no-5032	kommune	Selbu
+no-5033	kommune	Tydal
+no-5034	kommune	Meråker
+no-5035	kommune	Stjørdal
+no-5036	kommune	Frosta
+no-5037	kommune	Levanger
+no-5038	kommune	Verdal
+no-5041	kommune	Snåsa
+no-5042	kommune	Lierne
+no-5043	kommune	Røyrvik
+no-5044	kommune	Namsskogan
+no-5045	kommune	Grong
+no-5046	kommune	Høylandet
+no-5047	kommune	Overhalla
+no-5049	kommune	Flatanger
+no-5052	kommune	Leka
+no-5053	kommune	Inderøy
+no-5054	kommune	Indre Fosen
+no-5055	kommune	Heim
+no-5056	kommune	Hitra
+no-5057	kommune	Ørland
+no-5058	kommune	Åfjord
+no-5059	kommune	Orkland
+no-5060	kommune	Nærøysund
+no-5061	kommune	Rindal
+no-5501	kommune	Tromsø
+no-5503	kommune	Harstad
+no-5510	kommune	Kvæfjord
+no-5512	kommune	Tjeldsund
+no-5514	kommune	Ibestad
+no-5516	kommune	Gratangen
+no-5518	kommune	Lavangen
+no-5520	kommune	Bardu
+no-5522	kommune	Salangen
+no-5524	kommune	Målselv
+no-5526	kommune	Sørreisa
+no-5528	kommune	Dyrøy
+no-5530	kommune	Senja
+no-5532	kommune	Balsfjord
+no-5534	kommune	Karlsøy
+no-5536	kommune	Lyngen
+no-5538	kommune	Storfjord
+no-5540	kommune	Kåfjord
+no-5542	kommune	Skjervøy
+no-5544	kommune	Nordreisa
+no-5546	kommune	Kvænangen
+no-5601	kommune	Alta
+no-5603	kommune	Hammerfest
+no-5605	kommune	Sør-Varanger
+no-5607	kommune	Vadsø
+no-5610	kommune	Karasjok
+no-5612	kommune	Kautokeino
+no-5614	kommune	Loppa
+no-5616	kommune	Hasvik
+no-5618	kommune	Måsøy
+no-5620	kommune	Nordkapp
+no-5622	kommune	Porsanger
+no-5624	kommune	Lebesby
+no-5626	kommune	Gamvik
+no-5628	kommune	Tana
+no-5630	kommune	Berlevåg
+no-5632	kommune	Båtsfjord
+no-5634	kommune	Vardø
+no-5636	kommune	Nesseby
+no-alesund	by	Ålesund
+no-alta	by	Alta
+no-arendal	by	Arendal
+no-bergen	by	Bergen
+no-bodo	by	Bodø
+no-drammen	by	Drammen
+no-fredrikstad	by	Fredrikstad
+no-hamar	by	Hamar
+no-haugesund	by	Haugesund
+no-kirkenes	by	Kirkenes
+no-kristiansand	by	Kristiansand
+no-moss	by	Moss
+no-oslo	by	Oslo
+no-porsgrunn	by	Porsgrunn
+no-sandefjord	by	Sandefjord
+no-sandnes	by	Sandnes
+no-sarpsborg	by	Sarpsborg
+no-skien	by	Skien
+no-stavanger	by	Stavanger
+no-tonsberg	by	Tønsberg
+no-tromso	by	Tromsø
+no-trondheim	by	Trondheim
+aal	flyplass	Aalborg Airport
+aar	flyplass	Aarhus Airport
+aes	flyplass	Ålesund Airport
+agh	flyplass	Ängelholm-Helsingborg Airport
+ajr	flyplass	Arvidsjaur Airport
+alf	flyplass	Alta Airport
+anx	flyplass	Andøya Airport, Andenes
+arn	flyplass	Stockholm-Arlanda Airport
+bdu	flyplass	Bardufoss Airport
+bgo	flyplass	Bergen Airport, Flesland
+bjf	flyplass	Båtsfjord Airport
+ble	flyplass	Dala Airport
+bll	flyplass	Billund Airport
+bma	flyplass	Stockholm-Bromma Airport
+bnn	flyplass	Brønnøysund Airport, Brønnøy
+boo	flyplass	Bodø Airport
+bvg	flyplass	Berlevåg Airport
+byr	flyplass	Læsø Airport
+cph	flyplass	Copenhagen Kastrup Airport
+csh	flyplass	Solovki Airport
+ebj	flyplass	Esbjerg Airport
+enf	flyplass	Enontekio Airport
+epu	flyplass	Pärnu Airport
+eve	flyplass	Harstad/Narvik Airport
+evg	flyplass	Sveg Airport
+fde	flyplass	Førde Airport, Bringeland
+fro	flyplass	Florø Airport
+gdn	flyplass	Gdańsk Lech Wałęsa Airport
+gev	flyplass	Gällivare Airport
+got	flyplass	Göteborg Landvetter Airport
+gwt	flyplass	Westerland Sylt Airport
+haa	flyplass	Hasvik Airport
+had	flyplass	Halmstad Airport
+ham	flyplass	Hamburg Helmut Schmidt Airport
+hau	flyplass	Haugesund Airport, Karmøy
+hdf	flyplass	Heringsdorf Airport
+hei	flyplass	Heide-Büsum Airport
+hel	flyplass	Helsinki Vantaa Airport
+hfs	flyplass	Hagfors Airport
+hft	flyplass	Hammerfest Airport
+hgl	flyplass	Helgoland-Düne Airport
+hmv	flyplass	Hemavan Airport
+hov	flyplass	Ørsta-Volda Airport, Hovden
+hvg	flyplass	Honningsvåg Airport, Valan
+ivl	flyplass	Ivalo Airport
+jkg	flyplass	Jönköping Airport
+joe	flyplass	Joensuu Airport
+jyv	flyplass	Jyväskylä Airport
+kaj	flyplass	Kajaani Airport
+kao	flyplass	Kuusamo Airport
+kdl	flyplass	Kärdla Airport
+kem	flyplass	Kemi-Tornio Airport
+kgd	flyplass	Khrabrovo Airport
+kkn	flyplass	Kirkenes Airport, Høybuktmoen
+klr	flyplass	Kalmar Airport
+kok	flyplass	Kokkola-Pietarsaari Airport
+krf	flyplass	Kramfors-Sollefteå Höga Kusten Airport
+krn	flyplass	Kiruna Airport
+krp	flyplass	Midtjyllands Airport / Air Base Karup
+krs	flyplass	Kristiansand Airport
+ksd	flyplass	Karlstad Airport
+ksu	flyplass	Kristiansund Airport, Kvernberget
+ktt	flyplass	Kittilä International Airport
+kun	flyplass	Kaunas International Airport
+kuo	flyplass	Kuopio Airport
+kvk	flyplass	Kirovsk-Apatity Airport
+lbc	flyplass	Lübeck Blankensee Airport
+led	flyplass	Pulkovo Airport
+lkl	flyplass	Lakselv Airport, Banak
+lkn	flyplass	Leknes Airport
+lla	flyplass	Luleå Airport
+lpi	flyplass	Linköping City Airport
+lpp	flyplass	Lappeenranta Airport
+lyc	flyplass	Lycksele Airport
+meh	flyplass	Mehamn Airport
+mhq	flyplass	Mariehamn Airport
+mjf	flyplass	Mosjøen Airport, Kjærstad
+mmk	flyplass	Emperor Nicholas II Murmansk Airport
+mmx	flyplass	Malmö Sturup Airport
+mol	flyplass	Molde Airport, Årø
+mqn	flyplass	Mo i Rana Airport, Røssvoll
+mxx	flyplass	Mora Airport
+nrk	flyplass	Norrköping Airport
+nyo	flyplass	Stockholm Skavsta Airport
+ode	flyplass	Odense Hans Christian Andersen Airport
+oer	flyplass	Örnsköldsvik Airport
+ola	flyplass	Ørland Airport
+orb	flyplass	Örebro Airport
+osd	flyplass	Åre Östersund Airport
+osl	flyplass	Oslo-Gardermoen International Airport
+osy	flyplass	Namsos Airport
+oul	flyplass	Oulu Airport
+pes	flyplass	Petrozavodsk Airport
+pja	flyplass	Pajala Airport
+pkv	flyplass	Princess Olga Pskov International Airport
+plq	flyplass	Palanga International Airport
+por	flyplass	Pori Airport
+ret	flyplass	Røst Airport
+rix	flyplass	Riga International Airport
+rke	flyplass	Copenhagen Roskilde Airport
+rlg	flyplass	Rostock-Laage Airport
+rnb	flyplass	Ronneby Airport
+rnn	flyplass	Bornholm Airport
+rrs	flyplass	Røros Airport
+rvk	flyplass	Rørvik Airport, Ryum
+rvn	flyplass	Rovaniemi Airport
+scr	flyplass	Scandinavian Mountains Airport
+sdl	flyplass	Sundsvall-Härnösand Airport
+sdn	flyplass	Sandane Airport, Anda
+sft	flyplass	Skellefteå Airport
+sgd	flyplass	Sønderborg Airport
+skn	flyplass	Stokmarknes Airport, Skagen
+sog	flyplass	Sogndal Airport, Haukåsen
+soj	flyplass	Sørkjosen Airport
+srp	flyplass	Stord Airport, Sørstokken
+ssj	flyplass	Sandnessjøen Airport, Stokka
+svg	flyplass	Stavanger Airport, Sola
+svj	flyplass	Svolvær Airport, Helle
+svl	flyplass	Savonlinna Airport
+szz	flyplass	Solidarity Szczecin–Goleniów Airport
+tay	flyplass	Tartu Airport
+thn	flyplass	Trollhättan-Vänersborg Airport
+tku	flyplass	Turku Airport
+tll	flyplass	Lennart Meri Tallinn Airport
+tmp	flyplass	Tampere-Pirkkala Airport
+tos	flyplass	Tromsø Airport
+trd	flyplass	Trondheim Airport, Værnes
+trf	flyplass	Sandefjord Airport, Torp
+tyf	flyplass	Torsby Airport
+ume	flyplass	Umeå Airport
+ure	flyplass	Kuressaare Airport
+vaa	flyplass	Vaasa Airport
+vaw	flyplass	Vardø Airport, Svartnes
+vby	flyplass	Visby Airport
+vds	flyplass	Vadsø Airport
+vhm	flyplass	Vilhelmina South Lapland Airport
+vno	flyplass	Vilnius International Airport
+vst	flyplass	Stockholm Västerås Airport
+vxo	flyplass	Växjö Kronoberg Airport
+se	se	Sweden
+se01	lan	Stockholm
+se03	lan	Uppsala
+se04	lan	Södermanland
+se05	lan	Östergötland
+se06	lan	Jönköping
+se07	lan	Kronoberg
+se08	lan	Kalmar
+se09	lan	Gotland
+se10	lan	Blekinge
+se12	lan	Skåne
+se13	lan	Halland
+se14	lan	Västra Götaland
+se17	lan	Värmland
+se18	lan	Örebro
+se19	lan	Västmanland
+se20	lan	Dalarna
+se21	lan	Gävleborg
+se22	lan	Västernorrland
+se23	lan	Jämtland
+se24	lan	Västerbotten
+se25	lan	Norrbotten
+se0114	kommun	Upplands Väsby
+se0115	kommun	Vallentuna
+se0117	kommun	Österåker
+se0120	kommun	Värmdö
+se0123	kommun	Järfälla
+se0125	kommun	Ekerö
+se0126	kommun	Huddinge
+se0127	kommun	Botkyrka
+se0128	kommun	Salem
+se0136	kommun	Haninge
+se0138	kommun	Tyresö
+se0139	kommun	Upplands-Bro
+se0140	kommun	Nykvarn
+se0160	kommun	Täby
+se0162	kommun	Danderyd
+se0163	kommun	Sollentuna
+se0180	kommun	Stockholm
+se0181	kommun	Södertälje
+se0182	kommun	Nacka
+se0183	kommun	Sundbyberg
+se0184	kommun	Solna
+se0186	kommun	Lidingö
+se0187	kommun	Vaxholm
+se0188	kommun	Norrtälje
+se0191	kommun	Sigtuna
+se0192	kommun	Nynäshamn
+se0305	kommun	Håbo
+se0319	kommun	Älvkarleby
+se0330	kommun	Knivsta
+se0331	kommun	Heby
+se0360	kommun	Tierp
+se0380	kommun	Uppsala
+se0381	kommun	Enköping
+se0382	kommun	Östhammar
+se0428	kommun	Vingåker
+se0461	kommun	Gnesta
+se0480	kommun	Nyköping
+se0481	kommun	Oxelösund
+se0482	kommun	Flen
+se0483	kommun	Katrineholm
+se0484	kommun	Eskilstuna
+se0486	kommun	Strängnäs
+se0488	kommun	Trosa
+se0509	kommun	Ödeshög
+se0512	kommun	Ydre
+se0513	kommun	Kinda
+se0560	kommun	Boxholm
+se0561	kommun	Åtvidaberg
+se0562	kommun	Finspång
+se0563	kommun	Valdemarsvik
+se0580	kommun	Linköping
+se0581	kommun	Norrköping
+se0582	kommun	Söderköping
+se0583	kommun	Motala
+se0584	kommun	Vadstena
+se0586	kommun	Mjölby
+se0604	kommun	Aneby
+se0617	kommun	Gnosjö
+se0642	kommun	Mullsjö
+se0643	kommun	Habo
+se0662	kommun	Gislaved
+se0665	kommun	Vaggeryd
+se0680	kommun	Jönköping
+se0682	kommun	Nässjö
+se0683	kommun	Värnamo
+se0684	kommun	Sävsjö
+se0685	kommun	Vetlanda
+se0686	kommun	Eksjö
+se0687	kommun	Tranås
+se0760	kommun	Uppvidinge
+se0761	kommun	Lessebo
+se0763	kommun	Tingsryd
+se0764	kommun	Alvesta
+se0765	kommun	Älmhult
+se0767	kommun	Markaryd
+se0780	kommun	Växjö
+se0781	kommun	Ljungby
+se0821	kommun	Högsby
+se0834	kommun	Torsås
+se0840	kommun	Mörbylånga
+se0860	kommun	Hultsfred
+se0861	kommun	Mönsterås
+se0862	kommun	Emmaboda
+se0880	kommun	Kalmar
+se0881	kommun	Nybro
+se0882	kommun	Oskarshamn
+se0883	kommun	Västervik
+se0884	kommun	Vimmerby
+se0885	kommun	Borgholm
+se0980	kommun	Gotland
+se1060	kommun	Olofström
+se1080	kommun	Karlskrona
+se1081	kommun	Ronneby
+se1082	kommun	Karlshamn
+se1083	kommun	Sölvesborg
+se1214	kommun	Svalöv
+se1230	kommun	Staffanstorp
+se1231	kommun	Burlöv
+se1233	kommun	Vellinge
+se1256	kommun	Östra Göinge
+se1257	kommun	Örkelljunga
+se1260	kommun	Bjuv
+se1261	kommun	Kävlinge
+se1262	kommun	Lomma
+se1263	kommun	Svedala
+se1264	kommun	Skurup
+se1265	kommun	Sjöbo
+se1266	kommun	Hörby
+se1267	kommun	Höör
+se1270	kommun	Tomelilla
+se1272	kommun	Bromölla
+se1273	kommun	Osby
+se1275	kommun	Perstorp
+se1276	kommun	Klippan
+se1277	kommun	Åstorp
+se1278	kommun	Båstad
+se1280	kommun	Malmö
+se1281	kommun	Lund
+se1282	kommun	Landskrona
+se1283	kommun	Helsingborg
+se1284	kommun	Höganäs
+se1285	kommun	Eslöv
+se1286	kommun	Ystad
+se1287	kommun	Trelleborg
+se1290	kommun	Kristianstad
+se1291	kommun	Simrishamn
+se1292	kommun	Ängelholm
+se1293	kommun	Hässleholm
+se1315	kommun	Hylte
+se1380	kommun	Halmstad
+se1381	kommun	Laholm
+se1382	kommun	Falkenberg
+se1383	kommun	Varberg
+se1384	kommun	Kungsbacka
+se1401	kommun	Härryda
+se1402	kommun	Partille
+se1407	kommun	Öckerö
+se1415	kommun	Stenungsund
+se1419	kommun	Tjörn
+se1421	kommun	Orust
+se1427	kommun	Sotenäs
+se1430	kommun	Munkedal
+se1435	kommun	Tanum
+se1438	kommun	Dals-Ed
+se1439	kommun	Färgelanda
+se1440	kommun	Ale
+se1441	kommun	Lerum
+se1442	kommun	Vårgårda
+se1443	kommun	Bollebygd
+se1444	kommun	Grästorp
+se1445	kommun	Essunga
+se1446	kommun	Karlsborg
+se1447	kommun	Gullspång
+se1452	kommun	Tranemo
+se1460	kommun	Bengtsfors
+se1461	kommun	Mellerud
+se1462	kommun	Lilla Edet
+se1463	kommun	Mark
+se1465	kommun	Svenljunga
+se1466	kommun	Herrljunga
+se1470	kommun	Vara
+se1471	kommun	Götene
+se1472	kommun	Tibro
+se1473	kommun	Töreboda
+se1480	kommun	Göteborg
+se1481	kommun	Mölndal
+se1482	kommun	Kungälv
+se1484	kommun	Lysekil
+se1485	kommun	Uddevalla
+se1486	kommun	Strömstad
+se1487	kommun	Vänersborg
+se1488	kommun	Trollhättan
+se1489	kommun	Alingsås
+se1490	kommun	Borås
+se1491	kommun	Ulricehamn
+se1492	kommun	Åmål
+se1493	kommun	Mariestad
+se1494	kommun	Lidköping
+se1495	kommun	Skara
+se1496	kommun	Skövde
+se1497	kommun	Hjo
+se1498	kommun	Tidaholm
+se1499	kommun	Falköping
+se1715	kommun	Kil
+se1730	kommun	Eda
+se1737	kommun	Torsby
+se1760	kommun	Storfors
+se1761	kommun	Hammarö
+se1762	kommun	Munkfors
+se1763	kommun	Forshaga
+se1764	kommun	Grums
+se1765	kommun	Årjäng
+se1766	kommun	Sunne
+se1780	kommun	Karlstad
+se1781	kommun	Kristinehamn
+se1782	kommun	Filipstad
+se1783	kommun	Hagfors
+se1784	kommun	Arvika
+se1785	kommun	Säffle
+se1814	kommun	Lekeberg
+se1860	kommun	Laxå
+se1861	kommun	Hallsberg
+se1862	kommun	Degerfors
+se1863	kommun	Hällefors
+se1864	kommun	Ljusnarsberg
+se1880	kommun	Örebro
+se1881	kommun	Kumla
+se1882	kommun	Askersund
+se1883	kommun	Karlskoga
+se1884	kommun	Nora
+se1885	kommun	Lindesberg
+se1904	kommun	Skinnskatteberg
+se1907	kommun	Surahammar
+se1960	kommun	Kungsör
+se1961	kommun	Hallstahammar
+se1962	kommun	Norberg
+se1980	kommun	Västerås
+se1981	kommun	Sala
+se1982	kommun	Fagersta
+se1983	kommun	Köping
+se1984	kommun	Arboga
+se2021	kommun	Vansbro
+se2023	kommun	Malung-Sälen
+se2026	kommun	Gagnef
+se2029	kommun	Leksand
+se2031	kommun	Rättvik
+se2034	kommun	Orsa
+se2039	kommun	Älvdalen
+se2061	kommun	Smedjebacken
+se2062	kommun	Mora
+se2080	kommun	Falun
+se2081	kommun	Borlänge
+se2082	kommun	Säter
+se2083	kommun	Hedemora
+se2084	kommun	Avesta
+se2085	kommun	Ludvika
+se2101	kommun	Ockelbo
+se2104	kommun	Hofors
+se2121	kommun	Ovanåker
+se2132	kommun	Nordanstig
+se2161	kommun	Ljusdal
+se2180	kommun	Gävle
+se2181	kommun	Sandviken
+se2182	kommun	Söderhamn
+se2183	kommun	Bollnäs
+se2184	kommun	Hudiksvall
+se2260	kommun	Ånge
+se2262	kommun	Timrå
+se2280	kommun	Härnösand
+se2281	kommun	Sundsvall
+se2282	kommun	Kramfors
+se2283	kommun	Sollefteå
+se2284	kommun	Örnsköldsvik
+se2303	kommun	Ragunda
+se2305	kommun	Bräcke
+se2309	kommun	Krokom
+se2313	kommun	Strömsund
+se2321	kommun	Åre
+se2326	kommun	Berg
+se2361	kommun	Härjedalen
+se2380	kommun	Östersund
+se2401	kommun	Nordmaling
+se2403	kommun	Bjurholm
+se2404	kommun	Vindeln
+se2409	kommun	Robertsfors
+se2417	kommun	Norsjö
+se2418	kommun	Malå
+se2421	kommun	Storuman
+se2422	kommun	Sorsele
+se2425	kommun	Dorotea
+se2460	kommun	Vännäs
+se2462	kommun	Vilhelmina
+se2463	kommun	Åsele
+se2480	kommun	Umeå
+se2481	kommun	Lycksele
+se2482	kommun	Skellefteå
+se2505	kommun	Arvidsjaur
+se2506	kommun	Arjeplog
+se2510	kommun	Jokkmokk
+se2513	kommun	Överkalix
+se2514	kommun	Kalix
+se2518	kommun	Övertorneå
+se2521	kommun	Pajala
+se2523	kommun	Gällivare
+se2560	kommun	Älvsbyn
+se2580	kommun	Luleå
+se2581	kommun	Piteå
+se2582	kommun	Boden
+se2583	kommun	Haparanda
+se2584	kommun	Kiruna
+se-boras	stad	Borås
+se-eskilstuna	stad	Eskilstuna
+se-falun	stad	Falun
+se-gavle	stad	Gävle
+se-goteborg	stad	Göteborg
+se-halmstad	stad	Halmstad
+se-harnosand	stad	Härnösand
+se-helsingborg	stad	Helsingborg
+se-jonkoping	stad	Jönköping
+se-kalmar	stad	Kalmar
+se-karlskrona	stad	Karlskrona
+se-karlstad	stad	Karlstad
+se-linkoping	stad	Linköping
+se-lulea	stad	Luleå
+se-lund	stad	Lund
+se-malmo	stad	Malmö
+se-norrkoping	stad	Norrköping
+se-nykoping	stad	Nyköping
+se-orebro	stad	Örebro
+se-ostersund	stad	Östersund
+se-sodertalje	stad	Södertälje
+se-stockholm	stad	Stockholm
+se-sundsvall	stad	Sundsvall
+se-trollhattan	stad	Trollhättan
+se-umea	stad	Umeå
+se-uppsala	stad	Uppsala
+se-vasteras	stad	Västerås
+se-vaxjo	stad	Växjö
+se-visby	stad	Visby
+dk	dk	Denmark
+dk-sjl	omrade	Sjælland
+dk-lo-fa	omrade	Lolland-Falster
+dk-bhm	omrade	Bornholm
+dk-ls	omrade	Læsø
+dk-aht	omrade	Anholt
+dk-sms	omrade	Samsø
+dk-aalborg	omrade	Ålborg
+hornslet	omrade	Hornslet
+dk-aarhus	omrade	Århus
+dk-skanderborg	omrade	Skanderborg
+dk-horsens	omrade	Horsens
+fredericia	omrade	Fredericia
+dk-fyn-odense	omrade	Odense
+dk-fyn-ringe	omrade	Ringe
+dk-fyn-nyborg	omrade	Nyborg
+dk-fyn-middelfart	omrade	Middelfart
+dk-sjl-slagelse	omrade	Slagelse
+dk-sjl-soroe	omrade	Sorø
+dk-sjl-gilleleje	omrade	Gilleleje
+dk-djurs	omrade	Djursland
+dk-sjl-jyderup	omrade	Jyderup
+dk-nj	omrade	Nordjylland
+dk-mj	omrade	Midtjylland
+dk-oj	omrade	Østjylland
+dk-sdk	omrade	Syddanmark
+dk-fyn	omrade	Fyn
+dk-3kant	omrade	Trekantsområdet
+dk-fyn-svendborg	omrade	Svendborg
+dk-fyn-faaborg	omrade	Fåborg
+dk-fyn-assens	omrade	Assens
+dk-fyn-bogense	omrade	Bogense
+dk-fyn-kerteminde	omrade	Kerteminde
+dk-jylland	omrade	Jylland
+oresund	omrade	Øresund
+dk-nordsjaelland	omrade	Nordsjælland
+dk-kbh	omrade	København
+dk-vj	omrade	Vestjylland
+risskov	omrade	Risskov
+dk-randers	omrade	Randers
+dk3	postnr1	dk3
+dk4	postnr1	dk4
+dk5	postnr1	dk5
+dk30	postnr2	dk30
+dk31	postnr2	dk31
+dk32	postnr2	dk32
+dk33	postnr2	dk33
+dk34	postnr2	dk34
+dk35	postnr2	dk35
+dk36	postnr2	dk36
+dk40	postnr2	dk40
+dk41	postnr2	dk41
+dk42	postnr2	dk42
+dk43	postnr2	dk43
+dk44	postnr2	dk44
+dk45	postnr2	dk45
+dk46	postnr2	dk46
+dk47	postnr2	dk47
+dk50	postnr2	dk50
+dk52	postnr2	dk52
+dk53	postnr2	dk53
+dk54	postnr2	dk54
+dk55	postnr2	dk55
+dk56	postnr2	dk56
+dk57	postnr2	dk57
+dk58	postnr2	dk58
+dk59	postnr2	dk59
+dk300	postnr3	dk300
+dk305	postnr3	dk305
+dk306	postnr3	dk306
+dk307	postnr3	dk307
+dk308	postnr3	dk308
+dk310	postnr3	dk310
+dk312	postnr3	dk312
+dk314	postnr3	dk314
+dk315	postnr3	dk315
+dk320	postnr3	dk320
+dk321	postnr3	dk321
+dk322	postnr3	dk322
+dk323	postnr3	dk323
+dk325	postnr3	dk325
+dk330	postnr3	dk330
+dk331	postnr3	dk331
+dk332	postnr3	dk332
+dk333	postnr3	dk333
+dk336	postnr3	dk336
+dk337	postnr3	dk337
+dk339	postnr3	dk339
+dk340	postnr3	dk340
+dk345	postnr3	dk345
+dk346	postnr3	dk346
+dk348	postnr3	dk348
+dk349	postnr3	dk349
+dk350	postnr3	dk350
+dk352	postnr3	dk352
+dk354	postnr3	dk354
+dk355	postnr3	dk355
+dk360	postnr3	dk360
+dk363	postnr3	dk363
+dk365	postnr3	dk365
+dk366	postnr3	dk366
+dk367	postnr3	dk367
+dk400	postnr3	dk400
+dk403	postnr3	dk403
+dk404	postnr3	dk404
+dk405	postnr3	dk405
+dk406	postnr3	dk406
+dk407	postnr3	dk407
+dk410	postnr3	dk410
+dk413	postnr3	dk413
+dk414	postnr3	dk414
+dk416	postnr3	dk416
+dk417	postnr3	dk417
+dk418	postnr3	dk418
+dk419	postnr3	dk419
+dk420	postnr3	dk420
+dk422	postnr3	dk422
+dk423	postnr3	dk423
+dk424	postnr3	dk424
+dk425	postnr3	dk425
+dk426	postnr3	dk426
+dk427	postnr3	dk427
+dk428	postnr3	dk428
+dk429	postnr3	dk429
+dk430	postnr3	dk430
+dk432	postnr3	dk432
+dk433	postnr3	dk433
+dk434	postnr3	dk434
+dk435	postnr3	dk435
+dk436	postnr3	dk436
+dk437	postnr3	dk437
+dk439	postnr3	dk439
+dk440	postnr3	dk440
+dk442	postnr3	dk442
+dk444	postnr3	dk444
+dk445	postnr3	dk445
+dk446	postnr3	dk446
+dk447	postnr3	dk447
+dk448	postnr3	dk448
+dk449	postnr3	dk449
+dk450	postnr3	dk450
+dk452	postnr3	dk452
+dk453	postnr3	dk453
+dk454	postnr3	dk454
+dk455	postnr3	dk455
+dk456	postnr3	dk456
+dk457	postnr3	dk457
+dk458	postnr3	dk458
+dk459	postnr3	dk459
+dk460	postnr3	dk460
+dk462	postnr3	dk462
+dk463	postnr3	dk463
+dk464	postnr3	dk464
+dk465	postnr3	dk465
+dk466	postnr3	dk466
+dk467	postnr3	dk467
+dk468	postnr3	dk468
+dk469	postnr3	dk469
+dk470	postnr3	dk470
+dk472	postnr3	dk472
+dk473	postnr3	dk473
+dk475	postnr3	dk475
+dk476	postnr3	dk476
+dk477	postnr3	dk477
+dk478	postnr3	dk478
+dk479	postnr3	dk479
+dk500	postnr3	dk500
+dk520	postnr3	dk520
+dk521	postnr3	dk521
+dk522	postnr3	dk522
+dk523	postnr3	dk523
+dk524	postnr3	dk524
+dk525	postnr3	dk525
+dk526	postnr3	dk526
+dk527	postnr3	dk527
+dk529	postnr3	dk529
+dk530	postnr3	dk530
+dk532	postnr3	dk532
+dk533	postnr3	dk533
+dk535	postnr3	dk535
+dk537	postnr3	dk537
+dk538	postnr3	dk538
+dk539	postnr3	dk539
+dk540	postnr3	dk540
+dk545	postnr3	dk545
+dk546	postnr3	dk546
+dk547	postnr3	dk547
+dk548	postnr3	dk548
+dk549	postnr3	dk549
+dk550	postnr3	dk550
+dk554	postnr3	dk554
+dk555	postnr3	dk555
+dk556	postnr3	dk556
+dk558	postnr3	dk558
+dk559	postnr3	dk559
+dk560	postnr3	dk560
+dk561	postnr3	dk561
+dk562	postnr3	dk562
+dk563	postnr3	dk563
+dk564	postnr3	dk564
+dk567	postnr3	dk567
+dk568	postnr3	dk568
+dk569	postnr3	dk569
+dk570	postnr3	dk570
+dk575	postnr3	dk575
+dk576	postnr3	dk576
+dk577	postnr3	dk577
+dk579	postnr3	dk579
+dk580	postnr3	dk580
+dk585	postnr3	dk585
+dk586	postnr3	dk586
+dk587	postnr3	dk587
+dk588	postnr3	dk588
+dk589	postnr3	dk589
+dk590	postnr3	dk590
+dk593	postnr3	dk593
+dk594	postnr3	dk594
+dk595	postnr3	dk595
+dk596	postnr3	dk596
+dk597	postnr3	dk597
+dk598	postnr3	dk598
+dk3000	postnr4	dk3000
+dk3050	postnr4	dk3050
+dk3060	postnr4	dk3060
+dk3070	postnr4	dk3070
+dk3080	postnr4	dk3080
+dk3100	postnr4	dk3100
+dk3120	postnr4	dk3120
+dk3140	postnr4	dk3140
+dk3150	postnr4	dk3150
+dk3200	postnr4	dk3200
+dk3210	postnr4	dk3210
+dk3220	postnr4	dk3220
+dk3230	postnr4	dk3230
+dk3250	postnr4	dk3250
+dk3300	postnr4	dk3300
+dk3310	postnr4	dk3310
+dk3320	postnr4	dk3320
+dk3330	postnr4	dk3330
+dk3360	postnr4	dk3360
+dk3370	postnr4	dk3370
+dk3390	postnr4	dk3390
+dk3400	postnr4	dk3400
+dk3450	postnr4	dk3450
+dk3460	postnr4	dk3460
+dk3480	postnr4	dk3480
+dk3490	postnr4	dk3490
+dk3500	postnr4	dk3500
+dk3520	postnr4	dk3520
+dk3540	postnr4	dk3540
+dk3550	postnr4	dk3550
+dk3600	postnr4	dk3600
+dk3630	postnr4	dk3630
+dk3650	postnr4	dk3650
+dk3660	postnr4	dk3660
+dk3670	postnr4	dk3670
+dk4000	postnr4	dk4000
+dk4030	postnr4	dk4030
+dk4040	postnr4	dk4040
+dk4050	postnr4	dk4050
+dk4060	postnr4	dk4060
+dk4070	postnr4	dk4070
+dk4100	postnr4	dk4100
+dk4130	postnr4	dk4130
+dk4140	postnr4	dk4140
+dk4160	postnr4	dk4160
+dk4171	postnr4	dk4171
+dk4173	postnr4	dk4173
+dk4174	postnr4	dk4174
+dk4180	postnr4	dk4180
+dk4190	postnr4	dk4190
+dk4200	postnr4	dk4200
+dk4220	postnr4	dk4220
+dk4230	postnr4	dk4230
+dk4241	postnr4	dk4241
+dk4242	postnr4	dk4242
+dk4243	postnr4	dk4243
+dk4244	postnr4	dk4244
+dk4245	postnr4	dk4245
+dk4250	postnr4	dk4250
+dk4261	postnr4	dk4261
+dk4262	postnr4	dk4262
+dk4270	postnr4	dk4270
+dk4281	postnr4	dk4281
+dk4291	postnr4	dk4291
+dk4293	postnr4	dk4293
+dk4295	postnr4	dk4295
+dk4296	postnr4	dk4296
+dk4300	postnr4	dk4300
+dk4305	postnr4	dk4305
+dk4320	postnr4	dk4320
+dk4330	postnr4	dk4330
+dk4340	postnr4	dk4340
+dk4350	postnr4	dk4350
+dk4360	postnr4	dk4360
+dk4370	postnr4	dk4370
+dk4390	postnr4	dk4390
+dk4400	postnr4	dk4400
+dk4420	postnr4	dk4420
+dk4440	postnr4	dk4440
+dk4450	postnr4	dk4450
+dk4460	postnr4	dk4460
+dk4470	postnr4	dk4470
+dk4480	postnr4	dk4480
+dk4490	postnr4	dk4490
+dk4500	postnr4	dk4500
+dk4520	postnr4	dk4520
+dk4532	postnr4	dk4532
+dk4534	postnr4	dk4534
+dk4540	postnr4	dk4540
+dk4550	postnr4	dk4550
+dk4560	postnr4	dk4560
+dk4571	postnr4	dk4571
+dk4572	postnr4	dk4572
+dk4573	postnr4	dk4573
+dk4581	postnr4	dk4581
+dk4583	postnr4	dk4583
+dk4591	postnr4	dk4591
+dk4592	postnr4	dk4592
+dk4593	postnr4	dk4593
+dk4600	postnr4	dk4600
+dk4621	postnr4	dk4621
+dk4622	postnr4	dk4622
+dk4623	postnr4	dk4623
+dk4632	postnr4	dk4632
+dk4640	postnr4	dk4640
+dk4652	postnr4	dk4652
+dk4653	postnr4	dk4653
+dk4654	postnr4	dk4654
+dk4660	postnr4	dk4660
+dk4671	postnr4	dk4671
+dk4672	postnr4	dk4672
+dk4673	postnr4	dk4673
+dk4681	postnr4	dk4681
+dk4682	postnr4	dk4682
+dk4683	postnr4	dk4683
+dk4684	postnr4	dk4684
+dk4690	postnr4	dk4690
+dk4700	postnr4	dk4700
+dk4720	postnr4	dk4720
+dk4733	postnr4	dk4733
+dk4735	postnr4	dk4735
+dk4736	postnr4	dk4736
+dk4750	postnr4	dk4750
+dk4760	postnr4	dk4760
+dk4771	postnr4	dk4771
+dk4772	postnr4	dk4772
+dk4773	postnr4	dk4773
+dk4780	postnr4	dk4780
+dk4791	postnr4	dk4791
+dk4792	postnr4	dk4792
+dk4793	postnr4	dk4793
+dk5000	postnr4	dk5000
+dk5200	postnr4	dk5200
+dk5210	postnr4	dk5210
+dk5220	postnr4	dk5220
+dk5230	postnr4	dk5230
+dk5240	postnr4	dk5240
+dk5250	postnr4	dk5250
+dk5260	postnr4	dk5260
+dk5270	postnr4	dk5270
+dk5290	postnr4	dk5290
+dk5300	postnr4	dk5300
+dk5320	postnr4	dk5320
+dk5330	postnr4	dk5330
+dk5350	postnr4	dk5350
+dk5370	postnr4	dk5370
+dk5380	postnr4	dk5380
+dk5390	postnr4	dk5390
+dk5400	postnr4	dk5400
+dk5450	postnr4	dk5450
+dk5462	postnr4	dk5462
+dk5463	postnr4	dk5463
+dk5464	postnr4	dk5464
+dk5466	postnr4	dk5466
+dk5471	postnr4	dk5471
+dk5474	postnr4	dk5474
+dk5485	postnr4	dk5485
+dk5491	postnr4	dk5491
+dk5492	postnr4	dk5492
+dk5500	postnr4	dk5500
+dk5540	postnr4	dk5540
+dk5550	postnr4	dk5550
+dk5560	postnr4	dk5560
+dk5580	postnr4	dk5580
+dk5591	postnr4	dk5591
+dk5592	postnr4	dk5592
+dk5600	postnr4	dk5600
+dk5601	postnr4	dk5601
+dk5602	postnr4	dk5602
+dk5603	postnr4	dk5603
+dk5610	postnr4	dk5610
+dk5620	postnr4	dk5620
+dk5631	postnr4	dk5631
+dk5642	postnr4	dk5642
+dk5672	postnr4	dk5672
+dk5683	postnr4	dk5683
+dk5690	postnr4	dk5690
+dk5700	postnr4	dk5700
+dk5750	postnr4	dk5750
+dk5762	postnr4	dk5762
+dk5771	postnr4	dk5771
+dk5772	postnr4	dk5772
+dk5792	postnr4	dk5792
+dk5800	postnr4	dk5800
+dk5853	postnr4	dk5853
+dk5854	postnr4	dk5854
+dk5856	postnr4	dk5856
+dk5863	postnr4	dk5863
+dk5871	postnr4	dk5871
+dk5874	postnr4	dk5874
+dk5881	postnr4	dk5881
+dk5882	postnr4	dk5882
+dk5883	postnr4	dk5883
+dk5884	postnr4	dk5884
+dk5892	postnr4	dk5892
+dk5900	postnr4	dk5900
+dk5932	postnr4	dk5932
+dk5935	postnr4	dk5935
+dk5943	postnr4	dk5943
+dk5953	postnr4	dk5953
+dk5960	postnr4	dk5960
+dk5965	postnr4	dk5965
+dk5970	postnr4	dk5970
+dk5985	postnr4	dk5985
+xl	xl	LabLand
+xl-lab	island	LabLand
+xl-n	district	North
+xl-s	district	South

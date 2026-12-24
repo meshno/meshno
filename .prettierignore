@@ -1,0 +1,10 @@
+.claude/
+.firmware/
+.reference/
+test/meshguide.json
+countries/
+spec/
+*.md
+src/map/light.json
+src/map/dark.json
+.bench/

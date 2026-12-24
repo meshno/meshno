@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="en">
+  <!-- Shows the country data, and what a place carries. `npm run dev`, then /tools/viewer.html -->
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MeshNO data</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --sea: light-dark(#dbe7ee, #16222b);
+        --panel: light-dark(#fff, #1d1f22);
+        --text: light-dark(#1b1b1b, #eee);
+        --muted: light-dark(#666, #a5a5a5);
+        --line: light-dark(#ddd, #3a3d41);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        height: 100dvh;
+        display: grid;
+        grid-template-columns: 340px 1fr;
+        font:
+          14px/1.4 system-ui,
+          sans-serif;
+        color: var(--text);
+        background: var(--sea);
+      }
+      aside {
+        overflow: auto;
+        padding: 14px;
+        background: var(--panel);
+        border-right: 1px solid var(--line);
+      }
+      h1 {
+        font-size: 16px;
+        margin: 0 0 10px;
+      }
+      h2 {
+        font-size: 13px;
+        margin: 16px 0 4px;
+      }
+      label {
+        display: block;
+      }
+      input[type='search'],
+      select {
+        width: 100%;
+        font: inherit;
+        padding: 5px 7px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td {
+        padding: 3px 8px 3px 0;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      code {
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      small {
+        color: var(--muted);
+      }
+      #map {
+        position: relative;
+        min-width: 0;
+        min-height: 0;
+        overflow: hidden;
+      }
+      canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        cursor: crosshair;
+        touch-action: none;
+      }
+      #zoom {
+        position: absolute;
+        right: 12px;
+        top: 12px;
+      }
+      #zoom button {
+        display: block;
+        width: 34px;
+        height: 34px;
+        font-size: 18px;
+        margin-bottom: 4px;
+      }
+      @media (max-width: 700px) {
+        body {
+          grid-template: 1fr 45dvh / 1fr;
+        }
+        aside {
+          order: 2;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <aside>
+      <h1>MeshNO data</h1>
+      <select id="country" aria-label="Country"></select>
+      <p>
+        <input
+          id="find"
+          type="search"
+          list="names"
+          placeholder="Place, code, or 60.3975, 5.3245"
+          aria-label="Find"
+        />
+        <datalist id="names"></datalist>
+      </p>
+      <h2>Show</h2>
+      <div id="layers"></div>
+      <h2>Colour by</h2>
+      <select id="colour" aria-label="Colour by"></select>
+      <div id="answer">
+        <p>
+          Click the map to see what a place carries of this country alone: not across a border, and
+          not that a place belongs to another.
+        </p>
+      </div>
+    </aside>
+    <div id="map">
+      <canvas></canvas>
+      <div id="zoom">
+        <button aria-label="Zoom in">+</button>
+        <button aria-label="Zoom out">−</button>
+        <button aria-label="Show all">⤢</button>
+      </div>
+    </div>
+
+    <script type="module">
+      import airports from '/countries/airports.json';
+      import defaults from '/countries/defaults.json';
+      import { joinData } from '/src/domain/areas.ts';
+      import { makeCountry, regionName } from '/src/domain/country.ts';
+      import { holds } from '/src/domain/geo.ts';
+      import { locate, regionsAt } from '/src/domain/regions.ts';
+
+      const files = import.meta.glob('/countries/*/*.json', { import: 'default' });
+      const countryFiles = import.meta.glob('/countries/??.json', { import: 'default' });
+      const $ = (id) => document.getElementById(id);
+      const canvas = document.querySelector('canvas');
+      const context = canvas.getContext('2d');
+
+      // Mercator, 1000 to a degree of longitude. Kept near 0, as the canvas has few digits.
+      const RAD = Math.PI / 180;
+      const mercator = (lat) => (Math.log(Math.tan(Math.PI / 4 + (lat * RAD) / 2)) / RAD) * 1000;
+      let origin = [0, 0];
+      const project = ([lon, lat]) => [lon * 1000 - origin[0], origin[1] - mercator(lat)];
+      const unproject = ([x, y]) => ({
+        lon: (x + origin[0]) / 1000,
+        lat: (2 * Math.atan(Math.exp(((origin[1] - y) / 1000) * RAD)) - Math.PI / 2) / RAD,
+      });
+
+      let country, site, places, layers;
+      let picked = null;
+      const view = { x: 0, y: 0, scale: 0.05 };
+
+      const el = (tag, props = {}, ...children) => {
+        const element = Object.assign(document.createElement(tag), props);
+        element.append(...children);
+        return element;
+      };
+
+      async function load(id) {
+        const all = (pattern) =>
+          Promise.all(
+            Object.keys(files)
+              .filter((path) => pattern.test(path.replace(`/countries/${id}/`, '')))
+              .map((path) => files[path]()),
+          );
+        const [file, zones, areas, [listed]] = await Promise.all([
+          countryFiles[`/countries/${id}.json`](),
+          all(/^zones[^/]*$/),
+          all(/^areas[^/]*$/),
+          all(/^places\.json$/),
+        ]);
+        country = makeCountry(file, joinData(zones, areas));
+        site = { countries: [country], airports, defaults };
+        places = listed;
+        picked = null;
+        const [west, south, east, north] = country.territory.box;
+        origin = [((west + east) / 2) * 1000, (mercator(south) + mercator(north)) / 2];
+        makeLayers();
+        showAll();
+      }
+
+      function pathOf({ polygons }) {
+        const path = new Path2D();
+        for (const ring of polygons.flat()) {
+          ring.forEach((position, i) => path[i ? 'lineTo' : 'moveTo'](...project(position)));
+          path.closePath();
+        }
+        return path;
+      }
+
+      function makeLayers() {
+        const { file, zones, territory } = country;
+        const { level: home } = file.place;
+        const name = (id) => file.levels.find((level) => level.id === id)?.label.en ?? id;
+        layers = [{ label: 'territory', kind: 'outline', path: pathOf(territory), on: true }];
+        const points = (label, items, on) => layers.push({ label, kind: 'points', items, on });
+        for (const [id, list] of zones) {
+          const shapes = list.filter((zone) => zone.area);
+          if (shapes.length > 0) {
+            const drawn = shapes.map((zone) => ({ zone, path: pathOf(zone.area) }));
+            layers.push({ label: name(id), kind: 'areas', id, drawn, on: id === home });
+          }
+          const dots = list.filter((zone) => zone.point);
+          if (dots.length > 0) points(name(id), dots, true);
+        }
+        points(
+          'airport',
+          airports.filter(({ retired }) => !retired),
+          false,
+        );
+        for (const rank of [0, 1, 2, 3, 4]) {
+          const ofRank = places.filter((place) => place[1] === rank);
+          const items = ofRank.map(([label, , lon, lat]) => ({ name: label, point: [lon, lat] }));
+          if (items.length > 0) points(`names, rank ${rank}`, items, false);
+        }
+        $('layers').replaceChildren(
+          ...layers.map((layer) => {
+            const count = layer.drawn?.length ?? layer.items?.length;
+            const box = el('input', { type: 'checkbox', checked: layer.on });
+            box.onchange = () => {
+              layer.on = box.checked;
+              draw();
+            };
+            return el('label', {}, box, ` ${layer.label} `, el('small', {}, count ?? ''));
+          }),
+        );
+        const groups = new Set((zones.get(home) ?? []).flatMap((zone) => [...zone.groups]));
+        const levels = [home, ...new Set([...groups].map(({ level }) => level))];
+        $('colour').replaceChildren(
+          ...levels.map((id) => new Option(name(id), id)),
+          new Option('nothing', ''),
+        );
+        $('names').replaceChildren(
+          ...places.filter(([, rank]) => rank < 3).map(([label]) => new Option(label)),
+        );
+      }
+
+      function colourOf(zone) {
+        const by = $('colour').value;
+        const of = zone.level === by ? zone : [...zone.groups].find(({ level }) => level === by);
+        if (!of) return null;
+        const number = [...of.code].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 9973, 7);
+        return `hsl(${(number * 137.5) % 360} 45% ${matchMedia('(prefers-color-scheme: dark)').matches ? 34 : 78}%)`;
+      }
+
+      let waiting = false;
+      function draw() {
+        if (waiting) return;
+        waiting = true;
+        requestAnimationFrame(() => {
+          waiting = false;
+          drawNow();
+        });
+      }
+
+      function drawNow() {
+        const ratio = devicePixelRatio;
+        const { clientWidth: width, clientHeight: height } = canvas;
+        canvas.width = width * ratio;
+        canvas.height = height * ratio;
+        const style = getComputedStyle(document.body);
+        const text = style.color;
+        const inView = ([x, y]) => x > -50 && y > -20 && x < width + 50 && y < height + 20;
+        const toScreen = ([x, y]) => [
+          (x - view.x) * view.scale + width / 2,
+          (y - view.y) * view.scale + height / 2,
+        ];
+        const onMap = () => {
+          const k = view.scale * ratio;
+          const dx = (width / 2) * ratio - view.x * k;
+          context.setTransform(k, 0, 0, k, dx, (height / 2) * ratio - view.y * k);
+        };
+        const line = (path, colour, pixels) => {
+          context.strokeStyle = colour;
+          context.lineWidth = pixels / view.scale;
+          context.stroke(path);
+        };
+        context.lineJoin = 'round';
+        onMap();
+        const home = picked?.location?.home;
+        for (const { kind, on, path, drawn, id } of layers) {
+          if (!on) continue;
+          if (kind === 'outline') line(path, '#7a8a96', 1);
+          if (kind !== 'areas') continue;
+          const isHome = id === country.file.place.level;
+          for (const { zone, path: shape } of drawn) {
+            const fill = isHome && colourOf(zone);
+            if (fill) {
+              context.fillStyle = fill;
+              context.fill(shape, 'evenodd');
+            }
+            line(shape, isHome ? '#0008' : '#a0007a99', isHome ? 0.6 : 0.5);
+          }
+          const own = isHome && drawn.find(({ zone }) => zone === home);
+          if (own) line(own.path, '#d4380d', 2.5);
+        }
+        context.setTransform(ratio, 0, 0, ratio, 0, 0);
+        context.font = '12px system-ui, sans-serif';
+        for (const { kind, on, items } of layers) {
+          if (kind !== 'points' || !on) continue;
+          const seen = items
+            .map(({ name, code, point }) => ({ text: code ?? name, at: toScreen(project(point)) }))
+            .filter(({ at }) => inView(at));
+          for (const { text: words, at } of seen) {
+            context.beginPath();
+            context.arc(...at, 3, 0, 7);
+            context.fillStyle = text;
+            context.fill();
+            if (seen.length < 150) context.fillText(words, at[0] + 6, at[1] + 4);
+          }
+        }
+        if (picked) {
+          context.beginPath();
+          context.arc(...toScreen(project([picked.lon, picked.lat])), 6, 0, 7);
+          context.fillStyle = '#d4380d';
+          context.fill();
+          context.strokeStyle = '#fff';
+          context.lineWidth = 2;
+          context.stroke();
+        }
+      }
+
+      function pick(place) {
+        picked = { ...place, location: locate(place, site) };
+        const at = `${place.lat.toFixed(5)}, ${place.lon.toFixed(5)}`;
+        const { location } = picked;
+        if (!location) {
+          $('answer').replaceChildren(
+            el('h2', {}, at),
+            el('p', {}, 'Refused: in no country here.'),
+          );
+          return draw();
+        }
+        const why = ({ kind, km }) => (km === undefined ? kind : `${kind}, ${km.toFixed(1)} km`);
+        const row = (...cells) => el('tr', {}, ...cells.map((cell) => el('td', {}, cell)));
+        const regions = regionsAt(place, site);
+        const without = country.file.levels
+          .filter(({ tag }) => tag === null)
+          .flatMap(({ id }) => country.zones.get(id) ?? [])
+          .filter(({ area }) => area && holds(area, place));
+        $('answer').replaceChildren(
+          el('h2', {}, `${at}: ${location.home.name}`),
+          el('p', {}, `${regions.length} regions`),
+          el(
+            'table',
+            {},
+            ...regions.map(({ name, under, title, why: reason }) =>
+              row(
+                el('code', { title: under ? `under ${under}` : 'at the top' }, name),
+                el(
+                  'span',
+                  {},
+                  typeof title === 'string' ? title : title.en,
+                  el('br'),
+                  el('small', {}, why(reason)),
+                ),
+              ),
+            ),
+            ...without.map(({ code, name, level }) =>
+              row(
+                el('code', {}, code),
+                el('span', {}, name, el('br'), el('small', {}, `${level}, no region`)),
+              ),
+            ),
+          ),
+        );
+        draw();
+      }
+
+      function showAll() {
+        const [west, south, east, north] = country.territory.box;
+        const [left, bottom] = project([west, south]);
+        const [right, top] = project([east, north]);
+        Object.assign(view, { x: (left + right) / 2, y: (top + bottom) / 2 });
+        const { clientWidth, clientHeight } = canvas;
+        view.scale = 0.95 * Math.min(clientWidth / (right - left), clientHeight / (bottom - top));
+        draw();
+      }
+
+      function goTo(position) {
+        [view.x, view.y] = project(position);
+        view.scale = Math.max(view.scale, 0.6);
+        pick({ lon: position[0], lat: position[1] });
+      }
+
+      /** Keeps what is under a spot, in pixels from the middle, where it is. */
+      function zoomBy(factor, [x, y] = [0, 0]) {
+        const scale = Math.min(200, Math.max(0.005, view.scale * factor));
+        view.x += x / view.scale - x / scale;
+        view.y += y / view.scale - y / scale;
+        view.scale = scale;
+        draw();
+      }
+
+      const fromMiddle = ({ offsetX, offsetY }) => [
+        offsetX - canvas.clientWidth / 2,
+        offsetY - canvas.clientHeight / 2,
+      ];
+      let drag = null;
+      canvas.onpointerdown = (event) => {
+        canvas.setPointerCapture(event.pointerId);
+        drag = { x: event.offsetX, y: event.offsetY, moved: false };
+      };
+      canvas.onpointermove = (event) => {
+        if (!drag) return;
+        const [dx, dy] = [event.offsetX - drag.x, event.offsetY - drag.y];
+        if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+        view.x -= dx / view.scale;
+        view.y -= dy / view.scale;
+        drag = { x: event.offsetX, y: event.offsetY, moved: true };
+        draw();
+      };
+      canvas.onpointerup = (event) => {
+        if (drag && !drag.moved) {
+          const [x, y] = fromMiddle(event);
+          pick(unproject([view.x + x / view.scale, view.y + y / view.scale]));
+        }
+        drag = null;
+      };
+      canvas.onpointercancel = () => (drag = null);
+      canvas.addEventListener(
+        'wheel',
+        (event) => {
+          event.preventDefault();
+          zoomBy(Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.002)), fromMiddle(event));
+        },
+        { passive: false },
+      );
+      const [zoomIn, zoomOut, all] = $('zoom').children;
+      zoomIn.onclick = () => zoomBy(1.6);
+      zoomOut.onclick = () => zoomBy(1 / 1.6);
+      all.onclick = showAll;
+      $('colour').onchange = draw;
+      new ResizeObserver(() => country && draw()).observe(canvas);
+
+      $('find').onchange = ({ target }) => find(target.value.trim());
+      function find(words) {
+        if (words === '') return;
+        const [lat, lon] = words.split(/[\s,;]+/).map(Number);
+        if (Number.isFinite(lat) && Number.isFinite(lon)) return goTo([lon, lat]);
+        const same = (name) => name.toLowerCase() === words.toLowerCase();
+        const place = places.find(([name, , , , ...names]) => [name, ...names].some(same));
+        if (place) return goTo([place[2], place[3]]);
+        // The narrowest first, as a code may be on several levels. A region's name is on one.
+        for (const level of country.file.levels.toReversed()) {
+          const zone = country.zones
+            .get(level.id)
+            ?.find(({ code, name }) => [code, name, regionName(level, code) ?? ''].some(same));
+          if (zone?.point) return goTo(zone.point);
+          if (zone?.area) {
+            const [west, south, east, north] = zone.area.box;
+            return goTo([(west + east) / 2, (south + north) / 2]);
+          }
+        }
+        const airport = airports.find(({ code, name }) => [code, name].some(same));
+        if (airport) return goTo(airport.point);
+        $('answer').replaceChildren(el('p', {}, `Nothing is called ${words}.`));
+      }
+
+      const ids = [...new Set(Object.keys(files).map((path) => path.split('/')[2]))];
+      $('country').replaceChildren(...ids.map((id) => new Option(id, id)));
+      $('country').onchange = ({ target }) => load(target.value);
+      if (ids[0]) await load(ids[0]);
+      // `#Bergen` or `#60.3975,5.3245` in the address.
+      find(decodeURIComponent(location.hash.slice(1)));
+    </script>
+  </body>
+</html>

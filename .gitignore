@@ -1,0 +1,8 @@
+.claude/settings.local.json
+.DS_Store
+node_modules/
+dist/
+.reference/
+/test-results/
+/playwright-report/
+/.bench/

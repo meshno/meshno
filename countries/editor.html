@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'">
+<title>Country file editor</title>
+<style>
+:root { --bg: #f5f7f4; --card: #fff; --ink: #18221d; --muted: #5d6b64; --line: #d9dfda; --accent: #0b6b60; --on-accent: #fff; --soft: #e3f0ed; --warn: #9a3412; --warn-soft: #fdebdf; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root { --bg: #111814; --card: #1a231e; --ink: #e6ece8; --muted: #98a79f; --line: #2f3b35; --accent: #5cc4b3; --on-accent: #06231e; --soft: #1d332e; --warn: #f2a277; --warn-soft: #3a241a; color-scheme: dark; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+header { position: sticky; top: 0; z-index: 2; background: var(--card); border-bottom: 1px solid var(--line); padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+h1 { font-size: 16px; margin: 0 8px 0 0; } h2 { font-size: 17px; margin: 0 0 8px; } h3 { font-size: 14px; margin: 14px 0 0; } .card p { margin: 0 0 6px; }
+main { max-width: 1080px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
+button, select, input, textarea { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 7px; padding: 5px 10px; min-height: 34px; }
+button { cursor: pointer; } button:hover:not(:disabled) { border-color: var(--accent); } button:disabled { opacity: .45; cursor: default; }
+button.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+button.small { min-height: 28px; padding: 1px 8px; font-size: 13px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+input, textarea { width: 100%; } input[type=checkbox] { width: auto; min-height: 0; }
+[aria-invalid=true] { border-color: var(--warn); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; min-width: 0; }
+.tabs { display: flex; gap: 4px; flex-wrap: wrap; } .tabs [aria-selected=true] { background: var(--soft); border-color: var(--accent); }
+.spacer { flex: 1; } .muted { color: var(--muted); } .hint { color: var(--muted); font-size: 13px; margin: 2px 0 0; }
+.problems { background: var(--warn-soft); border-color: var(--warn); } .problems ul { margin: 0; padding-left: 18px; } .problems button { border: 0; background: none; padding: 0; min-height: 0; color: var(--warn); text-align: left; text-decoration: underline; }
+.chip { display: inline-block; background: var(--soft); border-radius: 20px; padding: 0 9px; font-size: 13px; white-space: nowrap; }
+.chip.warn { background: var(--warn-soft); color: var(--warn); }
+a { color: var(--accent); } code { font: 13px/1.4 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+pre { font: 13px/1.5 ui-monospace, Menlo, monospace; overflow: auto; margin: 0; }
+.scroll { overflow-x: auto; } table { border-collapse: collapse; width: 100%; } th, td { text-align: left; vertical-align: top; padding: 5px 10px 5px 0; border-top: 1px solid var(--line); } th { color: var(--muted); font-weight: 500; font-size: 13px; border-top: 0; }
+td code { overflow-wrap: normal; } tr.own td { font-weight: 600; } tr.own td:last-child { font-weight: 400; }
+ul.tree, ul.tree ul { list-style: none; margin: 0; padding-left: 18px; border-left: 1px solid var(--line); } ul.tree { padding-left: 0; border: 0; } ul.tree li { padding: 2px 0; }
+.group { border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; display: grid; gap: 10px; min-width: 0; }
+.field { display: grid; gap: 3px; min-width: 0; } .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; } .row > input:not([type=checkbox]), .row > .row:has(> input:not([type=checkbox])) { flex: 1; min-width: 120px; width: auto; } .row > input[size] { flex: 0 1 9em; }
+.name { font-weight: 600; font-size: 14px; } .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+details > summary { cursor: pointer; font-weight: 600; } details[open] > summary { margin-bottom: 10px; }
+.drop { border: 2px dashed var(--line); text-align: center; padding: 40px 16px; } body.over .drop { border-color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Country file editor</h1>
+  <button id="openFolder">Open countries folder</button>
+  <button id="openFiles">Open files</button>
+  <select id="pick" aria-label="Country" hidden></select>
+  <button id="new" hidden>New country</button>
+  <span class="spacer"></span>
+  <button id="undo" disabled>Undo</button>
+  <button id="copy" disabled>Copy JSON</button>
+  <button id="export" class="main" disabled>Export</button>
+  <input type="file" id="folder" webkitdirectory hidden><input type="file" id="files" accept=".json" multiple hidden>
+</header>
+<main id="main"></main>
+<script>
+'use strict';
+
+// ---- small helpers
+
+/** An element. Text is always set as text, never as markup: files are not trusted. */
+function h(tag, props = {}, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v === undefined || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'value') el.value = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  el.append(...children.flat().filter(c => c !== null && c !== undefined && c !== false));
+  return el;
+}
+const $ = id => document.getElementById(id);
+const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+const clone = v => structuredClone(v);
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const pathText = path => path.length ? path.map(k => typeof k === 'number' ? k + 1 : k).join(' › ') : 'the file';
+
+// ---- JSON Schema: the part the country schema uses
+
+const KNOWN = new Set(['$schema', '$defs', '$ref', 'title', 'description', 'type', 'properties', 'required', 'additionalProperties', 'propertyNames', 'items', 'minItems', 'maxItems', 'enum', 'const',
+  'pattern', 'minLength', 'maxLength', 'minimum', 'maximum', 'multipleOf', 'anyOf', 'oneOf', 'not', 'if', 'then', 'else']);
+const TYPE = {
+  object: isObject, array: Array.isArray, string: v => typeof v === 'string', boolean: v => typeof v === 'boolean',
+  number: v => typeof v === 'number', integer: Number.isInteger, null: v => v === null,
+};
+
+/** A schema with its reference followed. Its own words win over the reference's. */
+function resolve(schema, root) {
+  if (!schema.$ref) return schema;
+  const target = schema.$ref.replace('#/', '').split('/').reduce((s, k) => s[k], root);
+  return { ...resolve(target, root), ...schema, $ref: undefined, ref: schema.$ref };
+}
+
+/** Schema keywords this tool does not check, so that it never claims more than it knows. */
+function unknownKeywords(schema, found = new Set()) {
+  for (const [k, v] of Object.entries(schema)) {
+    if (!KNOWN.has(k)) found.add(k);
+    if (k === 'properties' || k === '$defs') Object.values(v).forEach(s => unknownKeywords(s, found));
+    else if (['anyOf', 'oneOf'].includes(k)) v.forEach(s => unknownKeywords(s, found));
+    else if (['items', 'propertyNames', 'additionalProperties', 'not', 'if', 'then', 'else'].includes(k) && isObject(v)) unknownKeywords(v, found);
+  }
+  return found;
+}
+
+function validate(raw, value, root, path = []) {
+  const s = resolve(raw, root), errors = [], fail = (message, at = path) => errors.push({ path: at, message });
+  const valid = sub => validate(sub, value, root, path).length === 0;
+  if (s.type && !TYPE[s.type](value)) return [{ path, message: `must be ${/^[aio]/.test(s.type) ? 'an' : 'a'} ${s.type}` }];
+  if ('const' in s && !same(value, s.const)) fail(`must be ${JSON.stringify(s.const)}`);
+  if (s.enum && !s.enum.some(e => same(e, value))) fail(`must be one of ${s.enum.join(', ')}`);
+  if (typeof value === 'string') {
+    if (s.pattern && !new RegExp(s.pattern, 'u').test(value)) fail(`must match ${s.pattern}`);
+    const length = [...value].length;
+    if (length < (s.minLength ?? 0)) fail(s.minLength === 1 ? 'must not be empty' : `needs at least ${s.minLength} characters`);
+    if (length > (s.maxLength ?? Infinity)) fail(`takes at most ${s.maxLength} characters`);
+  }
+  if (typeof value === 'number') {
+    if (value < (s.minimum ?? -Infinity)) fail(`must be ${s.minimum} or more`);
+    if (value > (s.maximum ?? Infinity)) fail(`must be ${s.maximum} or less`);
+    if (s.multipleOf && value % s.multipleOf !== 0) fail(`must be a multiple of ${s.multipleOf}`);
+  }
+  if (Array.isArray(value)) {
+    if (value.length < (s.minItems ?? 0)) fail(`needs at least ${s.minItems}`);
+    if (value.length > (s.maxItems ?? Infinity)) fail(`takes at most ${s.maxItems}`);
+    if (s.items) value.forEach((v, i) => errors.push(...validate(s.items, v, root, [...path, i])));
+  }
+  if (isObject(value)) {
+    for (const k of s.required ?? []) if (!(k in value)) fail(`${k} is missing`, [...path, k]);
+    for (const [k, v] of Object.entries(value)) {
+      const at = [...path, k], known = s.properties?.[k];
+      if (s.propertyNames && validate(s.propertyNames, k, root).length) fail(`"${k}" is not an allowed name`, at);
+      if (known) errors.push(...validate(known, v, root, at));
+      else if (s.additionalProperties === false) fail(`"${k}" is not a known field`, at);
+      else if (isObject(s.additionalProperties)) errors.push(...validate(s.additionalProperties, v, root, at));
+    }
+  }
+  if (s.anyOf && !s.anyOf.some(valid)) errors.push(...closest(s.anyOf, value, root, path));
+  if (s.oneOf) {
+    const matches = s.oneOf.filter(valid).length;
+    if (matches === 0) errors.push(...closest(s.oneOf, value, root, path));
+    if (matches > 1) fail('fits more than one kind');
+  }
+  if (s.not && valid(s.not)) fail('has a field that does not belong here');
+  if (s.if) { const branch = valid(s.if) ? s.then : s.else; if (branch) errors.push(...validate(branch, value, root, path)); }
+  return errors;
+}
+/** The errors of the variant that comes nearest, which say more than "none fits". */
+const closest = (variants, value, root, path) => validate(variants[variantOf(variants, value, root)], value, root, path);
+function variantOf(variants, value, root) {
+  const score = v => {
+    const s = resolve(v, root), shared = isObject(value) && s.properties ? Object.keys(value).filter(k => k in s.properties).length : 0;
+    const wrong = isObject(value) && s.properties ? Object.entries(s.properties).filter(([k, p]) => k in value && ('const' in p || p.enum) && validate(p, value[k], root).length).length : 0;
+    return validate(v, value, root).length + 10 * wrong - shared / 100;
+  };
+  return variants.map((v, i) => [score(v), i]).sort((a, b) => a[0] - b[0])[0][1];
+}
+
+// ---- what a schema cannot say: names that must refer to something
+
+function crossCheck(doc) {
+  const errors = [], levels = Array.isArray(doc.levels) ? doc.levels : [], ids = levels.map(l => l?.id);
+  const fail = (path, message) => errors.push({ path, message });
+  const need = (id, path) => { if (typeof id === 'string' && !ids.includes(id)) fail(path, `no level is called "${id}"`); };
+  const each = (list, path) => Array.isArray(list) && list.forEach((id, i) => need(id, [...path, i]));
+  ids.forEach((id, i) => { if (id !== undefined && ids.indexOf(id) !== i) fail(['levels', i, 'id'], `two levels are called "${id}"`); });
+  levels.forEach((l, i) => {
+    if (l?.parent !== undefined && !ids.slice(0, i).includes(l.parent)) fail(['levels', i, 'parent'], `"${l.parent}" is not a broader level`);
+    if (l?.one?.among) need(l.one.among, ['levels', i, 'one', 'among']);
+    (Array.isArray(l?.join) ? l.join : []).forEach((j, k) => { if (j?.rule === 'beside') need(j.of, ['levels', i, 'join', k, 'of']); });
+  });
+  const always = Array.isArray(doc.always) ? doc.always : [], regions = always.map(a => a?.region);
+  const known = (region, path) => { if (region !== undefined && !regions.includes(region)) fail(path, `"${region}" is not among the regions always carried`); };
+  known(doc.parent, ['parent']); always.forEach((a, i) => known(a?.parent, ['always', i, 'parent']));
+  need(doc.place?.level, ['place', 'level']); each(doc.place?.describe, ['place', 'describe']); each(doc.place?.show, ['place', 'show']);
+  each(doc.abroad?.levels, ['abroad', 'levels']); each(doc.search?.levels, ['search', 'levels']);
+  for (const key of ['place', 'heading']) (Array.isArray(doc.naming?.[key]) ? doc.naming[key] : []).forEach((e, i) => {
+    if (e?.from !== 'places') need(e?.from, ['naming', key, i, 'from']);
+    if (e?.notNamed) need(e.notNamed, ['naming', key, i, 'notNamed']);
+  });
+  for (const [, inner] of String(doc.naming?.template ?? '').matchAll(/\{([^}]*)\}/g)) if (inner !== 'place') inner.split('|').forEach(id => need(id, ['naming', 'template']));
+  const names = (Array.isArray(doc.channels) ? doc.channels : []).map(e => e?.name);
+  names.forEach((n, i) => { if (n && names.indexOf(n) !== i) fail(['channels', i, 'name'], `#${n} is listed twice`); });
+  (Array.isArray(doc.channels) ? doc.channels : []).forEach((e, i) => { for (const key of ['every', 'yourOwn']) if (e?.[key] !== undefined) need(e[key], ['channels', i, key]); });
+  return errors;
+}
+
+// ---- writing a file the way it was laid out
+
+const inline = v => Array.isArray(v) ? `[${v.map(inline).join(', ')}]` : isObject(v) ? `{${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${inline(x)}`).join(', ')}}` : JSON.stringify(v);
+const isList = v => Array.isArray(v) && v.length > 0 && v.every(isObject);
+/** The top-level fields a file spreads over several lines. */
+const spreadFields = text => new Set([...text.matchAll(/^ {2}"([^"]+)": [[{]$/gm)].map(m => m[1]));
+function serialise(doc, spread) {
+  const lines = (entries, pad) => entries.map(([k, v], i) => {
+    const end = i < entries.length - 1 ? ',' : '', head = `${pad}${JSON.stringify(k)}: `;
+    if (isList(v)) return `${head}[\n${v.map(x => `${pad}  ${inline(x)}`).join(',\n')}\n${pad}]${end}`;
+    if (pad === '  ' && isObject(v) && spread.has(k) && Object.keys(v).length) return `${head}{\n${lines(Object.entries(v), '    ')}\n${pad}}${end}`;
+    return `${head}${inline(v)}${end}`;
+  }).join('\n');
+  return `{\n${lines(Object.entries(doc), '  ')}\n}\n`;
+}
+
+// ---- state
+
+const state = { schema: null, defaults: null, countries: new Map(), id: null, tab: 'view', open: new Set() };
+const current = () => state.countries.get(state.id);
+const problems = () => [...validate(state.schema, current().doc, state.schema), ...crossCheck(current().doc)];
+
+/** Every edit goes through here. `redraw` when fields come or go. */
+function edit(change, { redraw = true, key = null } = {}) {
+  const c = current(), before = JSON.stringify(c.doc);
+  change(c.doc);
+  if (JSON.stringify(c.doc) === before) return;
+  // typing in one field is one step back
+  if (key === null || c.lastKey !== key) c.history.push(before);
+  c.lastKey = key;
+  if (redraw) draw(); else drawStatus();
+}
+const parentOf = (doc, path) => path.slice(0, -1).reduce((v, k) => v[k], doc);
+const setAt = (path, value, options) => edit(doc => { parentOf(doc, path)[path.at(-1)] = value; }, options);
+const removeAt = path => edit(doc => { const p = parentOf(doc, path); if (Array.isArray(p)) p.splice(path.at(-1), 1); else delete p[path.at(-1)]; });
+
+// ---- loading
+
+async function load(files) {
+  const refused = [];
+  for (const f of files) {
+    if (!f.name.endsWith('.json')) continue;
+    try { take(await f.text(), f.name); } catch (e) { refused.push(`${f.name}: ${e.message}`); }
+  }
+  if (!state.id && state.countries.size) state.id = [...state.countries.keys()][0];
+  draw(refused);
+}
+/** What a file is, is told by what is in it, not by its name. */
+function take(text, name) {
+  const v = JSON.parse(text);
+  if (isObject(v) && v.$defs && v.properties) state.schema = v;
+  else if (isObject(v) && isObject(v.settings) && isObject(v.distances) && !v.id) state.defaults = v;
+  else if (isObject(v) && typeof v.id === 'string' && 'levels' in v) state.countries.set(v.id, { doc: v, loaded: clone(v), spread: spreadFields(text), name, history: [], lastKey: null });
+}
+/** Served over http, the files beside the tool load by themselves. From disk they are opened by hand. */
+async function loadBeside() {
+  if (!location.protocol.startsWith('http')) return;
+  const get = async path => { const r = await fetch(path); if (!r.ok) throw new Error(path); return r.text(); };
+  try {
+    const index = JSON.parse(await get('index.json'));
+    take(await get('country.schema.json'), 'country.schema.json'); take(await get('defaults.json'), 'defaults.json');
+    for (const c of index) take(await get(`${c.id}.json`), `${c.id}.json`);
+    state.id = index[0].id;
+  } catch { /* nothing beside it: the opening screen says what to do */ }
+}
+
+/** The least a schema asks for, to start a country from. */
+function blank(raw, root) {
+  const s = resolve(raw, root);
+  if ('const' in s) return s.const;
+  if (s.enum) return s.enum[0];
+  if (s.oneOf) return blank(s.oneOf[0], root);
+  if (s.anyOf) return blank(s.anyOf[0], root);
+  if (s.type === 'object') return Object.fromEntries([...(s.required ?? [])].map(k => [k, blank(s.properties?.[k] ?? s.additionalProperties, root)]));
+  if (s.type === 'array') return Array.from({ length: s.minItems ?? 0 }, () => blank(s.items, root));
+  return { string: '', number: s.minimum ?? 0, integer: s.minimum ?? 0, boolean: false, null: null }[s.type] ?? '';
+}
+
+// ---- the view: what the file says, in words
+
+const text = t => isObject(t) ? t.en ?? Object.values(t)[0] ?? '' : t ?? '';
+function km(v) {
+  if (typeof v === 'number') return `${v} km`;
+  const n = current().doc.distances?.[v]?.value ?? state.defaults?.distances?.[v];
+  return n === undefined ? String(v) : `${n} km (${v})`;
+}
+function joinText(j) {
+  return { inside: 'inside it', near: `within ${km(j.km)} of its edge`, radius: `within ${km(j.km)} of its point`, nearest: j.of ? `the closest of all ${j.of}` : 'the closest',
+    beside: `its ${j.of} within ${km(j.km)} of the one you are in` }[j.rule] ?? String(j.rule);
+}
+function channelText(e) {
+  if (e.every) return ['one for each', `#…`, `every ${e.every} carried`, `named after it${e.prefer ? ', and keeps its name in a tie' : ''}`];
+  if (e.firstOf) return ['first of', `#${e.name}`, e.firstOf.join(', '), 'the first of these the place carries'];
+  if (e.yourOwn) return ['where you are', `#${e.name}`, e.yourOwn, `the ${e.yourOwn} the place is in`];
+  return e.region === null ? ['no region', `#${e.name}`, '—', 'sent without a region'] : ['fixed', `#${e.name}`, e.region, `always ${e.region}, listed where it is carried`];
+}
+const table = (head, rows) => h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, head.map(t => h('th', { scope: 'col' }, t)))), h('tbody', {}, rows)));
+const isTable = v => Array.isArray(v) && v.every(Array.isArray);
+const tr = (cells, cls) => h('tr', { class: cls }, cells.map(c => h('td', {}, c)));
+const card = (title, ...body) => h('section', { class: 'card' }, h('h2', {}, title), ...body);
+const shown = v => v === null || v === undefined ? '—' : isTable(v) ? v.map(row => row.join(' / ')).join(',  ') : Array.isArray(v) ? v.join('–') : typeof v === 'object' ? inline(v) : String(v);
+
+function hierarchy(doc) {
+  const nodes = [...(doc.always ?? []).map(a => [a.region, a.parent ?? '*', text(a.name)]), [doc.tag, doc.parent ?? '*', text(doc.names)], ...(doc.levels ?? []).filter(l => l.tag).map(l => [l.id, l.parent ?? doc.tag, l.tag])];
+  const below = (parent, seen) => {
+    const list = nodes.filter(n => n[1] === parent && !seen.has(n[0]));
+    return list.length ? h('ul', { class: parent === '*' ? 'tree' : undefined }, list.map(([id, , label]) => h('li', {}, h('code', {}, id), ' ', h('span', { class: 'muted' }, label), below(id, new Set([...seen, id]))))) : null;
+  };
+  return below('*', new Set()) ?? h('p', { class: 'muted' }, 'Nothing is at the top: the parents go round in a circle.');
+}
+
+function drawView(doc) {
+  const s = doc.settings ?? {}, dflt = state.defaults?.settings ?? {}, required = new Set(resolve(state.schema.properties.settings, state.schema).required ?? []);
+  const settings = [...new Set([...Object.keys(s), ...Object.keys(dflt)])].map(k => tr([h('code', {}, k),
+    k in s ? shown(s[k]?.value) : dflt[k] === null && required.has(k) ? h('span', { class: 'chip warn' }, 'missing') : shown(dflt[k]), k in s && k in dflt && dflt[k] !== null ? shown(dflt[k]) : '',
+    k in s ? [shown(s[k]?.source), s[k]?.why ? h('div', { class: 'hint' }, text(s[k].why)) : null] : h('span', { class: 'muted' }, 'default')], k in s ? 'own' : undefined));
+  const distances = Object.entries(state.defaults?.distances ?? {}).map(([k, v]) => tr([h('code', {}, k), `${doc.distances?.[k]?.value ?? v} km`, doc.distances?.[k] ? `${v} km` : ''], doc.distances?.[k] ? 'own' : undefined));
+  const list = v => Array.isArray(v) ? v : [];
+  return [
+    h('section', { class: 'card' }, h('h2', {}, `${text(doc.names)} `, h('code', {}, doc.tag ?? '')), h('p', {}, text(doc.about?.summary)), h('p', { class: 'muted' }, text(doc.about?.convention)),
+      h('p', { class: 'hint' }, `Languages: ${list(doc.languages).join(', ')} · Reviewed ${doc.about?.reviewed ?? '—'}`)),
+    h('div', { class: 'grid' }, card('How regions hang together', hierarchy(doc)),
+      card('Radio', h('p', {}, `${doc.radio?.name ?? '—'}: ${shown(s.frequency?.value)} MHz, ${shown(s.bandwidth?.value)} kHz, SF${shown(s.spreadingFactor?.value)}`),
+        h('p', { class: 'muted' }, `Held to: ${shown(doc.radio?.band)} MHz, duty cycle ${shown(doc.radio?.maxDutyCycle)} %, ${shown(doc.radio?.maxErpDbm)} dBm`), h('p', { class: 'hint' }, doc.radio?.source ?? ''),
+        h('h3', {}, 'Repeater names'), h('p', {}, h('code', {}, doc.naming?.template ?? '—'), doc.naming?.upperCase ? ' in capitals' : ''))),
+    card('Levels, broad to narrow', table(['Level', 'Region name', 'A place carries it when', 'Hangs under', ''], list(doc.levels).map(l => tr([[h('code', {}, l.id ?? '—'), ' ', h('span', { class: 'muted' }, text(l.label))],
+      l.tag ? h('code', {}, l.tag) : h('span', { class: 'muted' }, 'none: only helps find others'), list(l.join).map(joinText).join(', or ') || (l.one ? 'names a place' : '—'), l.tag ? l.parent ? `${l.parent}, else ${doc.tag}` : doc.tag : '—',
+      [l.default ? h('span', { class: 'chip' }, 'can be default') : null, l.limit ? h('span', { class: 'chip' }, 'adjustable') : null, list(doc.abroad?.levels).includes(l.id) ? h('span', { class: 'chip' }, 'carried abroad') : null]])))),
+    card('Channels', table(['Kind', 'Channel', 'Scope', 'Means'], list(doc.channels).map(e => { const [kind, name, scope, means] = channelText(e); return tr([h('span', { class: 'chip' }, kind), name, h('code', {}, scope), means]); }))),
+    card('Settings', h('p', { class: 'hint' }, 'Bold: this country’s own. The rest come from the defaults.'), state.defaults ? null : h('p', { class: 'hint' }, 'Open defaults.json to see them.'), table(['Setting', 'Here', 'Default', 'From'], settings)),
+    h('div', { class: 'grid' }, distances.length ? card('Distances', table(['Name', 'Here', 'Default'], distances)) : null,
+      card('Community', table(['Kind', 'Link', 'For'], list(doc.community).map(c => tr([c.kind, /^https:\/\//.test(c.url) ? h('a', { href: c.url, target: '_blank', rel: 'noopener noreferrer' }, text(c.label)) : text(c.label), text(c.for)])))),
+      card('Sources', table(['What', 'From', 'Licence'], list(doc.sources).map(x => tr([text(x.what), x.name, x.licence ?? h('span', { class: 'chip warn' }, 'not known')]))))),
+  ];
+}
+
+// ---- the form: made from the schema
+
+const fieldId = path => `f-${path.join('-')}`;
+/** What tells one kind from another: its fixed word, else the fields only it asks for. */
+function variantName(raw, root) {
+  const s = resolve(raw, root), fixed = Object.entries(s.properties ?? {}).find(([k, p]) => (s.required ?? []).includes(k) && ('const' in p || p.enum));
+  if (fixed) return fixed[1].enum ? fixed[1].enum.join(' or ') : String(fixed[1].const);
+  return s.type === 'null' ? 'none' : (s.required ?? []).filter(k => k !== 'name').join(' + ') || s.type || 'value';
+}
+const isScalar = s => ['string', 'number', 'integer'].includes(s.type) || s.enum || 'const' in s;
+
+function field(raw, path, value) {
+  const root = state.schema, s = resolve(raw, root);
+  if (s.oneOf || (s.anyOf && s.anyOf.some(v => ['object', 'array'].includes(resolve(v, root).type)))) return variantField(s.oneOf ?? s.anyOf, path, value);
+  if (s.anyOf) return scalarField(s.anyOf.map(v => resolve(v, root)), path, value);
+  if (s.type === 'object') return s.properties ? objectField(s, path, value) : mapField(s, path, value);
+  if (s.type === 'array') return listField(s, path, value);
+  if (s.type === 'boolean' || s.const === true) return h('label', { class: 'row' }, h('input', { type: 'checkbox', id: fieldId(path), checked: value === true, disabled: s.const === true, onchange: e => setAt(path, e.target.checked, { redraw: false }) }), 'yes');
+  return scalarField([s], path, value);
+}
+function variantField(variants, path, value) {
+  const root = state.schema, i = variantOf(variants, value, root);
+  const select = h('select', { 'aria-label': `Kind of ${pathText(path)}`, onchange: e => {
+    // what both kinds have is kept
+    const next = blank(variants[e.target.value], root), props = resolve(variants[e.target.value], root).properties ?? {};
+    if (isObject(next) && isObject(value)) for (const [k, v] of Object.entries(value)) if (k in props && !validate(props[k], v, root).length) next[k] = v;
+    setAt(path, next);
+  } }, variants.map((v, n) => h('option', { value: n, selected: n === i }, variantName(v, root))));
+  select.value = i;
+  return h('div', { class: 'field' }, select, field(variants[i], path, value));
+}
+/** One value of a few simple kinds: text, a number, a word from a list, or none. */
+function scalarField(kinds, path, value) {
+  const words = kinds.flatMap(k => k.enum ?? ('const' in k ? [k.const] : [])), canBeNull = kinds.some(k => k.type === 'null'), open = kinds.some(k => isScalar(k) && !k.enum && !('const' in k));
+  const numeric = kinds.some(k => ['number', 'integer'].includes(k.type)), onlyNumeric = numeric && kinds.every(k => ['number', 'integer', 'null'].includes(k.type) || typeof k.const === 'number');
+  const read = t => numeric && t.trim() !== '' && Number.isFinite(Number(t)) ? Number(t) : words.find(w => String(w) === t) ?? t;
+  const isLevel = kinds.some(k => k.ref === '#/$defs/id') && !(path[0] === 'levels' && path.length === 3 && path[2] === 'id');
+  const suggestions = [...words, ...(isLevel ? (current().doc.levels ?? []).map(l => l.id) : [])];
+  let input;
+  if (!open) input = h('select', { id: fieldId(path), onchange: e => setAt(path, read(e.target.value), { redraw: false }) }, words.map(w => h('option', { value: String(w) }, String(w))), words.includes(value) ? null : h('option', { value: shown(value) }, shown(value)));
+  else input = h('input', { id: fieldId(path), list: suggestions.length ? `${fieldId(path)}-list` : undefined, inputmode: onlyNumeric ? 'decimal' : undefined, disabled: value === null, autocomplete: 'off',
+    oninput: e => setAt(path, read(e.target.value), { redraw: false, key: path.join('/') }) });
+  input.value = value === null ? '' : String(value ?? '');
+  return h('div', { class: 'row' }, input, suggestions.length && open ? h('datalist', { id: `${fieldId(path)}-list` }, [...new Set(suggestions)].map(w => h('option', { value: String(w) }))) : null,
+    canBeNull ? h('label', { class: 'row' }, h('input', { type: 'checkbox', checked: value === null, onchange: e => setAt(path, e.target.checked ? null : blank(kinds.find(k => k.type !== 'null'), state.schema)) }), 'none') : null);
+}
+const remember = (key, open) => open ? state.open.add(key) : state.open.delete(key);
+const removeButton = (path, what) => h('button', { class: 'small', type: 'button', 'aria-label': `Remove ${what}`, onclick: () => removeAt(path) }, 'Remove');
+function labelled(name, s, path, value, removable) {
+  const simple = isScalar(s) || s.anyOf;
+  return h('div', { class: 'field', 'data-path': path.join('/') }, h('div', { class: 'row' }, h(simple ? 'label' : 'span', { class: 'name', for: simple ? fieldId(path) : undefined }, name), removable ? removeButton(path, name) : null),
+    s.description ? h('p', { class: 'hint' }, s.description) : null, field(s, path, value));
+}
+function objectField(s, path, value) {
+  const root = state.schema, required = new Set(s.required ?? []), here = isObject(value) ? value : {}, absent = Object.keys(s.properties).filter(k => !(k in here));
+  return h('div', { class: path.length ? 'group' : 'field' },
+    Object.keys(here).map(k => s.properties[k] ? labelled(k, resolve(s.properties[k], root), [...path, k], here[k], !required.has(k))
+      : h('div', { class: 'field', 'data-path': [...path, k].join('/') }, h('div', { class: 'row' }, h('span', { class: 'name' }, k), h('span', { class: 'chip warn' }, 'not a known field'), removeButton([...path, k], k)))),
+    absent.length ? h('div', { class: 'row' }, absent.map(k => h('button', { class: 'small', type: 'button', onclick: () => edit(() => { parentOf(current().doc, [...path, k])[k] = blank(s.properties[k], root); }) }, `+ ${k}`))) : null);
+}
+/** A field for each language, or any other name the schema allows. */
+function mapField(s, path, value) {
+  const add = h('input', { 'aria-label': `New name in ${pathText(path)}`, placeholder: 'name', size: 6 });
+  return h('div', { class: 'group' }, Object.keys(value ?? {}).map(k => h('div', { class: 'row', 'data-path': [...path, k].join('/') }, h('label', { class: 'name', for: fieldId([...path, k]) }, k), field(s.additionalProperties, [...path, k], value[k]), (s.required ?? []).includes(k) ? null : removeButton([...path, k], k))),
+    h('div', { class: 'row' }, add, h('button', { class: 'small', type: 'button', onclick: () => { const k = add.value.trim(); if (k && !(k in value)) setAt([...path, k], blank(s.additionalProperties, state.schema)); } }, 'Add')));
+}
+function listField(s, path, value) {
+  const root = state.schema, items = Array.isArray(value) ? value : [], it = resolve(s.items, root), simple = !it.oneOf && it.type !== 'object';
+  const move = (i, by) => edit(doc => { const l = path.reduce((v, k) => v[k], doc), [x] = l.splice(i, 1); l.splice(i + by, 0, x); });
+  const tools = i => [h('button', { class: 'small', type: 'button', 'aria-label': `Move ${pathText([...path, i])} up`, disabled: i === 0, onclick: () => move(i, -1) }, '↑'),
+    h('button', { class: 'small', type: 'button', 'aria-label': `Move ${pathText([...path, i])} down`, disabled: i === items.length - 1, onclick: () => move(i, 1) }, '↓'), removeButton([...path, i], pathText([...path, i]))];
+  const title = v => isObject(v) ? v.id ?? (isObject(v.name) ? v.region : v.name) ?? v.every ?? v.rule ?? v.from ?? text(v.label ?? v.what) : '';
+  return h('div', { class: 'group' }, items.map((v, i) => {
+    const at = [...path, i], key = at.join('/');
+    if (simple) return h('div', { class: 'row', 'data-path': key }, field(s.items, at, v), tools(i));
+    return h('details', { 'data-path': key, open: state.open.has(key), ontoggle: e => remember(key, e.target.open) },
+      h('summary', {}, `${i + 1}. ${isObject(title(v)) ? '' : title(v)}`), h('div', { class: 'field' }, h('div', { class: 'row' }, tools(i)), field(s.items, at, v)));
+  }), h('div', { class: 'row' }, h('button', { class: 'small', type: 'button', onclick: () => { state.open.add([...path, items.length].join('/')); edit(doc => path.reduce((v, k) => v[k], doc).push(blank(s.items, root))); } }, '+ Add')));
+}
+function drawForm(doc) {
+  const s = state.schema, keys = [...new Set([...Object.keys(doc), ...Object.keys(s.properties)])];
+  return keys.map(k => {
+    const prop = s.properties[k] && resolve(s.properties[k], s), required = s.required.includes(k);
+    if (!(k in doc)) return h('div', { class: 'row', 'data-path': k }, h('button', { class: 'small', type: 'button', onclick: () => setAt([k], blank(s.properties[k], s)) }, `+ ${k}`), required ? h('span', { class: 'chip warn' }, 'required') : null);
+    if (!prop) return h('section', { class: 'card', 'data-path': k }, h('div', { class: 'row' }, h('span', { class: 'name' }, k), h('span', { class: 'chip warn' }, 'not a known field'), removeButton([k], k)));
+    return h('section', { class: 'card', 'data-path': k }, h('details', { open: state.open.has(k), ontoggle: e => remember(k, e.target.open) },
+      h('summary', {}, k), prop.description ? h('p', { class: 'hint' }, prop.description) : null, h('div', { class: 'field' }, field(prop, [k], doc[k]), required ? null : h('div', { class: 'row' }, removeButton([k], k)))));
+  });
+}
+
+// ---- changes since the file was opened
+
+function changes(a, b, path = []) {
+  if (same(a, b)) return [];
+  if (isObject(a) && isObject(b)) return [...new Set([...Object.keys(a), ...Object.keys(b)])].flatMap(k => changes(a[k], b[k], [...path, k]));
+  if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) return a.flatMap((v, i) => changes(v, b[i], [...path, i]));
+  return [{ path, from: a, to: b }];
+}
+const drawChanges = c => {
+  const list = changes(c.loaded, c.doc);
+  return [card('Changes since it was opened', list.length ? table(['Where', 'Was', 'Is'], list.map(x => tr([pathText(x.path), h('code', {}, x.from === undefined ? '(not there)' : inline(x.from)), h('code', {}, x.to === undefined ? '(removed)' : inline(x.to))]))) : h('p', { class: 'muted' }, 'None.'))];
+};
+
+// ---- the page
+
+const TABS = { view: 'View', edit: 'Edit', changes: 'Changes', json: 'JSON' };
+function draw(refused = []) {
+  const ready = state.schema && state.id, main = $('main');
+  drawPicker();
+  const top = refused.length ? h('section', { class: 'card problems', role: 'alert' }, h('h2', {}, 'Could not read'), h('ul', {}, refused.map(r => h('li', {}, r)))) : null;
+  if (!ready) {
+    const missing = [state.schema ? null : 'country.schema.json', state.countries.size ? null : 'a country file'].filter(Boolean);
+    main.replaceChildren(...[top, h('section', { class: 'card drop' }, h('h2', {}, 'Open the countries folder, or drop its files here'), h('p', { class: 'muted' }, `Still needed: ${missing.join(' and ')}. defaults.json is optional. Nothing leaves this computer.`))].filter(Boolean));
+    drawStatus(); return;
+  }
+  const c = current(), tabs = { view: () => drawView(c.doc), edit: () => drawForm(c.doc), changes: () => drawChanges(c), json: () => [h('section', { class: 'card' }, h('pre', {}, serialise(c.doc, c.spread)))] };
+  let body;
+  // a file can be so far from the schema that there is nothing to lay out: its problems are still listed
+  try { body = tabs[state.tab](); } catch (e) { body = [card('This file cannot be shown here', h('p', { class: 'muted' }, 'Its problems are listed above. Correct them in the JSON itself.'), h('p', { class: 'hint' }, e.message))]; }
+  const y = scrollY;
+  main.replaceChildren(...[top, h('div', { class: 'tabs', role: 'tablist' }, Object.entries(TABS).map(([id, name]) => h('button', { role: 'tab', 'aria-selected': String(state.tab === id), onclick: () => { state.tab = id; draw(); } }, name))), h('div', { id: 'status' }), ...body.filter(Boolean)].filter(Boolean));
+  drawStatus(); scrollTo(0, y);
+}
+function drawPicker() {
+  const pick = $('pick');
+  pick.hidden = !state.countries.size; $('new').hidden = !state.schema;
+  pick.replaceChildren(...[...state.countries].map(([id, c]) => h('option', { value: id }, `${text(c.doc.names) || id} (${id})`)));
+  if (state.id) pick.value = state.id;
+}
+function drawStatus() {
+  const c = state.id && state.schema ? current() : null;
+  for (const id of ['copy', 'export']) $(id).disabled = !c;
+  $('undo').disabled = !c?.history.length;
+  if (!c) return;
+  const list = problems(), dirty = changes(c.loaded, c.doc).length, unknown = [...unknownKeywords(state.schema)];
+  $('export').textContent = list.length ? `Export anyway (${list.length})` : 'Export';
+  for (const el of document.querySelectorAll('[aria-invalid]')) el.removeAttribute('aria-invalid');
+  for (const p of list) document.getElementById(fieldId(p.path))?.setAttribute('aria-invalid', 'true');
+  $('status').replaceChildren(
+    list.length ? h('section', { class: 'card problems', role: 'status' }, h('h2', {}, `${list.length} ${list.length === 1 ? 'problem' : 'problems'}`), h('ul', {}, list.map(p => h('li', {}, h('button', { type: 'button', onclick: () => show(p.path) }, pathText(p.path)), `: ${p.message}`))))
+      : h('p', { class: 'row muted', role: 'status' }, h('span', { class: 'chip' }, 'No problems'), dirty ? `${dirty} ${dirty === 1 ? 'change' : 'changes'} not exported` : 'Unchanged', ' · Region names are checked when the site is built.'),
+    ...(unknown.length ? [h('p', { class: 'hint' }, `The schema uses rules this tool does not check: ${unknown.join(', ')}.`)] : []));
+}
+/** Open the form at a field. */
+function show(path) {
+  state.tab = 'edit';
+  path.forEach((_, i) => state.open.add(path.slice(0, i + 1).join('/')));
+  draw();
+  let el = null;
+  for (let n = path.length; n && !el; n--) el = document.querySelector(`[data-path="${CSS.escape(path.slice(0, n).join('/'))}"]`);
+  el?.scrollIntoView({ block: 'center' });
+  (document.getElementById(fieldId(path)) ?? el?.querySelector('input, select, button'))?.focus({ preventScroll: true });
+}
+
+// ---- controls
+
+$('openFolder').onclick = () => $('folder').click();
+$('openFiles').onclick = () => $('files').click();
+for (const id of ['folder', 'files']) $(id).onchange = async e => { await load([...e.target.files]); e.target.value = ''; };
+$('pick').onchange = e => { state.id = e.target.value; draw(); };
+$('new').onclick = () => {
+  const id = prompt('Two letters for the new country, such as fi');
+  if (!id) return;
+  if (!/^[a-z]{2}$/.test(id) || state.countries.has(id)) { alert('Two small letters, not one already open.'); return; }
+  const doc = { $schema: 'country.schema.json', ...blank(state.schema, state.schema), id, tag: id };
+  state.countries.set(id, { doc, loaded: {}, spread: new Set(['about', 'radio', 'settings', 'place', 'naming', 'examples']), name: `${id}.json`, history: [], lastKey: null });
+  state.id = id; state.tab = 'edit'; draw();
+};
+$('undo').onclick = () => { const c = current(); c.doc = JSON.parse(c.history.pop()); c.lastKey = null; draw(); };
+$('copy').onclick = async () => { const c = current(); await navigator.clipboard.writeText(serialise(c.doc, c.spread)); $('copy').textContent = 'Copied'; setTimeout(() => { $('copy').textContent = 'Copy JSON'; }, 1500); };
+$('export').onclick = () => {
+  const c = current(), url = URL.createObjectURL(new Blob([serialise(c.doc, c.spread)], { type: 'application/json' }));
+  h('a', { href: url, download: `${c.doc.id}.json` }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  c.loaded = clone(c.doc); draw();
+};
+addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('over'); });
+addEventListener('dragleave', () => document.body.classList.remove('over'));
+addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('over'); load([...e.dataTransfer.files]); });
+addEventListener('beforeunload', e => { if ([...state.countries.values()].some(c => changes(c.loaded, c.doc).length)) e.preventDefault(); });
+
+loadBeside().then(() => draw());
+</script>
+</body>
+</html>

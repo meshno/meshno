@@ -1,0 +1,273 @@
+@import '@fontsource/ibm-plex-sans/latin-400.css';
+@import '@fontsource/ibm-plex-sans/latin-500.css';
+@import '@fontsource/ibm-plex-sans/latin-600.css';
+@import '@fontsource/ibm-plex-sans/latin-ext-400.css';
+@import '@fontsource/ibm-plex-sans/latin-ext-500.css';
+@import '@fontsource/ibm-plex-sans/latin-ext-600.css';
+@import '@fontsource/ibm-plex-mono/latin-400.css';
+@import '@fontsource/ibm-plex-mono/latin-ext-400.css';
+
+:root {
+  /* A sheet as high as what is in it still moves when that changes (Chrome; others jump). */
+  interpolate-size: allow-keywords;
+  /* One curve for every motion, as the earlier site's. */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ink: #15211b;
+  --paper: #fbfcf9;
+  --muted: #4f5d55;
+  --accent: #0a6c62;
+  --on-accent: #fff;
+  /* A filled button: the accent darkened, white on it 8:1 (UI-12). */
+  --fill: #085a52;
+  --near: #4a5cb0;
+  --warn: #9a3412;
+  --line: color-mix(in srgb, var(--ink) 13%, transparent);
+  /* The outline of a button or a field, as the earlier site's. */
+  --control: #8e9a89;
+  --warn-ink: #7a3b10;
+  /* The card over the map, frosted (UI-11); a field and the foot in it; what is sunk in it and what
+     stands out of a row of choices; a quiet button of the accent. */
+  --glass: color-mix(in srgb, var(--paper) 72%, transparent);
+  /* Its edge: a white line inside it, brighter along the top, and its shadow. */
+  --glass-edge: rgb(255 255 255 / 55%);
+  --glass-top: rgb(255 255 255 / 90%);
+  --glass-shadow: color-mix(in srgb, var(--ink) 22%, transparent);
+  --field: rgb(255 255 255 / 62%);
+  --sunk: color-mix(in srgb, var(--ink) 6%, transparent);
+  --raised: rgb(255 255 255 / 90%);
+  --soft: color-mix(in srgb, var(--accent) 10%, transparent);
+  --space: #c9d3d8;
+  /* A row of choices and the meter, as v2 draws them: the sunk track, the raised segment, their rings. */
+  --track: var(--sunk);
+  --thumb: var(--raised);
+  --ring: var(--line);
+  /* Commands, in both themes (UI-16). */
+  --block: #232e29;
+  --on-block: #e8edf2;
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  --ink: #e8edf2;
+  --paper: #10151b;
+  --muted: #a3afbd;
+  --accent: #5eead4;
+  --on-accent: #10151b;
+  --fill: var(--accent);
+  --near: #a9b6ff;
+  --warn: #f97316;
+  --space: #04070a;
+  --raised: #39424b;
+  --glass: color-mix(in srgb, var(--paper) 74%, transparent);
+  --line: color-mix(in srgb, var(--ink) 18%, transparent);
+  --control: var(--line);
+  --warn-ink: var(--warn);
+  --sunk: color-mix(in srgb, var(--ink) 7%, transparent);
+  --track: rgb(0 0 0 / 30%);
+  --thumb: rgb(255 255 255 / 17%);
+  --ring: rgb(255 255 255 / 10%);
+  --soft: color-mix(in srgb, var(--accent) 13%, transparent);
+  --glass-edge: rgb(255 255 255 / 8%);
+  --glass-top: rgb(255 255 255 / 14%);
+  --glass-shadow: rgb(0 0 0 / 50%);
+  --field: color-mix(in srgb, var(--paper) 70%, transparent);
+  --block: #0a0e12;
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  /* No pull to refresh or bounce behind the map and its sheet. */
+  overscroll-behavior: none;
+}
+body {
+  margin: 0;
+  font:
+    16px/1.5 'IBM Plex Sans',
+    system-ui,
+    sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+code,
+.mono {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+}
+h1 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  margin: 0 0 8px;
+  outline: none;
+}
+/* Type as the earlier site's: running text a step smaller and muted, what matters in ink. */
+h2 {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 0 0 6px;
+}
+h3 {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  margin: 0 0 4px;
+}
+p {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+p b,
+p strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.muted {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.warn {
+  color: var(--warn);
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  min-height: 48px;
+  font-size: 0.9375rem;
+  padding: 0 16px;
+  border: 1px solid var(--control);
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+}
+button.quiet {
+  border-color: transparent;
+}
+button.small {
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 0.8125rem;
+}
+button.soft {
+  border-color: transparent;
+  color: var(--accent);
+  background: var(--soft);
+  font-weight: 600;
+}
+button.filled {
+  padding: 0 18px;
+  background: var(--fill);
+  border-color: var(--fill);
+  color: var(--on-accent);
+  font-size: 1rem;
+  font-weight: 600;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+input[type='text'],
+input[type='search'],
+input[type='number'],
+select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--control);
+  border-radius: 10px;
+  background: var(--field);
+}
+input:focus-visible,
+select:focus-visible {
+  outline: 0;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+h1:focus-visible {
+  outline: none;
+}
+.said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* One terminal look site-wide: the console's log, the commands to send, the sending log (UI-80). */
+.terminal {
+  margin: 0 0 12px;
+  border-radius: 12px;
+  color: var(--on-block);
+  background: var(--block);
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+}
+.terminal-lines {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  list-style: none;
+  font-size: 0.85rem;
+}
+/* Larger to the finger than to the eye (UI-13). */
+button.link::after {
+  content: '';
+  position: absolute;
+  inset: -12px -8px;
+}
+button.link {
+  position: relative;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  color: var(--accent);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+button:not(:disabled, .filled, .quiet, .link, .soft):hover {
+  border-color: var(--accent);
+}
+button.soft:not(:disabled):hover {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+button.filled:not(:disabled):hover {
+  filter: brightness(1.08);
+}
+@media (prefers-reduced-motion: no-preference) {
+  button {
+    transition:
+      background-color 0.15s,
+      border-color 0.15s;
+  }
+}
+
+/* A wait that ends quickly says nothing (as the earlier site's). */
+@media (prefers-reduced-motion: no-preference) {
+  .wait {
+    animation: show 0.2s 0.4s both;
+  }
+}
+@keyframes show {
+  from {
+    opacity: 0;
+  }
+}

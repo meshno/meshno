@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import { isAtLeast, readVersion } from './firmware';
+
+describe('a version', () => {
+  it('is MeshCore’s as it says (USB-17)', () => {
+    expect(readVersion('v1.18.0 (Build: 15 Oct 2026)')).toEqual({
+      shown: 'v1.18.0',
+      isEasySkyMesh: false,
+      release: [1, 18, 0],
+    });
+    expect(readVersion('v1.15.0 (Build: x)')?.release).toEqual([1, 15, 0]);
+    expect(readVersion('v1.14.1-abc (Build: x)')?.release).toEqual([1, 14, 1]);
+  });
+
+  it('newer than any known is the newest known (USB-18)', () => {
+    expect(readVersion('v1.19.2 (Build: x)')).toEqual({
+      shown: 'v1.19.2',
+      isEasySkyMesh: false,
+      release: [1, 18, 0],
+    });
+    expect(readVersion('v2.0.0')?.release).toEqual([1, 18, 0]);
+  });
+
+  it('of EasySkyMesh is the MeshCore release it is built on, never its number (USB-19, FW-06)', () => {
+    expect(readVersion('PowerSaving17.1.6 (Build: 7 Oct 2026)')).toEqual({
+      shown: 'PowerSaving17.1.6',
+      isEasySkyMesh: true,
+      release: [1, 17, 1],
+    });
+    expect(readVersion('PowerSaving17 (Build: x)')?.release).toEqual([1, 16, 0]);
+    expect(readVersion('PowerSaving16.1.3 (Build: x)')?.release).toEqual([1, 16, 0]);
+    expect(readVersion('PowerSaving16 (Build: x)')?.release).toEqual([1, 16, 0]);
+    expect(readVersion('PowerSaving15.0.1 (Build: x)')?.release).toEqual([1, 15, 0]);
+    expect(readVersion('PowerSaving18.0.2 (Build: x)')?.release).toEqual([1, 18, 0]);
+  });
+
+  it('of EasySkyMesh before 15 is old, after 18 the newest, and between unknown (FW-07)', () => {
+    expect(readVersion('PowerSaving14.1.1 (Build: x)')?.release).toBe('old');
+    expect(readVersion('PowerSaving19 (Build: x)')?.release).toEqual([1, 18, 0]);
+    expect(readVersion('PowerSaving18.1')?.release).toEqual([1, 18, 0]);
+    expect(readVersion('PowerSaving17.2.0 (Build: x)')?.release).toBe('unknown');
+    expect(readVersion('PowerSaving15.1')?.release).toBe('unknown');
+  });
+
+  it('is not one otherwise (USB-15)', () => {
+    for (const reply of [
+      '',
+      'Unknown command',
+      'OK',
+      '1.18.0',
+      'v1.18',
+      'PowerSavingX',
+      'v1.18.0x',
+    ]) {
+      expect(readVersion(reply)).toBeNull();
+    }
+  });
+
+  it('is compared by its numbers', () => {
+    expect(isAtLeast([1, 16, 0], [1, 16, 0])).toBe(true);
+    expect(isAtLeast([1, 15, 9], [1, 16, 0])).toBe(false);
+    expect(isAtLeast([1, 17, 0], [1, 16, 5])).toBe(true);
+  });
+});

@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+  <!-- The candidates for the map's background, side by side. `npm run dev`, then /tools/map-styles.html.
+       It asks the hosts named in it for tiles, styles, letters and signs, from this browser. -->
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MeshNO map styles</title>
+    <style>
+      body {
+        margin: 0;
+        height: 100dvh;
+        display: grid;
+        grid-template-rows: auto 1fr;
+        font:
+          14px/1.4 system-ui,
+          sans-serif;
+        color-scheme: light dark;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        align-items: center;
+        padding: 10px 14px;
+      }
+      main {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        padding: 0 10px 10px;
+        min-height: 0;
+        overflow: auto;
+        justify-items: center;
+      }
+      section {
+        display: grid;
+        grid-template-rows: auto 1fr;
+        width: 100%;
+        min-height: 0;
+      }
+      .phone section {
+        width: 390px;
+        height: 700px;
+      }
+      h2 {
+        margin: 4px 0;
+        font-size: 14px;
+      }
+      p {
+        margin: 0;
+        font-size: 12px;
+      }
+      .map {
+        min-height: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <span id="places"></span>
+      <label><input type="checkbox" id="dark" /> Dark</label>
+      <label><input type="checkbox" id="phone" /> Phone size</label>
+      <label><input type="checkbox" id="regions" checked /> Our regions on top</label>
+      <label>
+        Tiles of 1 and 2 from
+        <select id="host">
+          <option value="versatiles">VersaTiles</option>
+          <option value="osm">OpenStreetMap Foundation</option>
+        </select>
+      </label>
+      <span id="said"></span>
+    </header>
+    <main></main>
+
+    <script type="module">
+      import 'maplibre-gl/dist/maplibre-gl.css';
+      import { Map as MapLibre, setWorkerUrl } from 'maplibre-gl';
+      import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+      import airports from '/countries/airports.json';
+      import defaults from '/countries/defaults.json';
+      import { joinData } from '/src/domain/areas.ts';
+      import { makeCountry } from '/src/domain/country.ts';
+      import { regionsAt } from '/src/domain/regions.ts';
+
+      setWorkerUrl(new URL(workerUrl, location.href).href);
+
+      const VERSATILES = 'https://tiles.versatiles.org/assets/styles';
+      const FREEMAP = 'https://tiles.openfreemap.org/styles';
+      const OSM_TILES = 'https://vector.openstreetmap.org/shortbread_v1/{z}/{x}/{y}.mvt';
+      const CANDIDATES = [
+        {
+          name: '1 VersaTiles, colourful',
+          light: `${VERSATILES}/colorful/style.json`,
+          dark: `${VERSATILES}/colorful-dark/style.json`,
+        },
+        {
+          name: '2 VersaTiles, grey',
+          light: `${VERSATILES}/graybeard/style.json`,
+          dark: `${VERSATILES}/shadow/style.json`,
+        },
+        { name: '3 OpenFreeMap', light: `${FREEMAP}/positron`, dark: `${FREEMAP}/dark` },
+      ];
+      const PLACES = {
+        'All three': [63.5, 15, 3.6],
+        Bergen: [60.3975, 5.3245, 12],
+        'Oslo, street': [59.9139, 10.7522, 15.5],
+        Lofoten: [68.2, 14, 8],
+        Stockholm: [59.3293, 18.0686, 10],
+        Copenhagen: [55.6761, 12.5683, 11],
+        'Forest, Hedmark': [61.1, 11.9, 11],
+      };
+      const $ = (id) => document.getElementById(id);
+      const files = import.meta.glob('/countries/*/*.json', { import: 'default' });
+      const countryFiles = import.meta.glob('/countries/??.json', { import: 'default' });
+
+      /** Without what the site would not have: rasters and icons (MAP-03, MAP-81). */
+      async function styleOf(url, host) {
+        const style = await (await fetch(url)).json();
+        for (const [id, source] of Object.entries(style.sources)) {
+          const isOther = source.type !== 'vector';
+          if (isOther) {
+            delete style.sources[id];
+            style.layers = style.layers.filter((layer) => layer.source !== id);
+          } else if (host === 'osm' && id === 'versatiles-shortbread') {
+            style.sources[id] = { ...source, tiles: [OSM_TILES] };
+          }
+        }
+        return style;
+      }
+
+      async function siteAll() {
+        const load = async (id) => {
+          const all = (pattern) =>
+            Promise.all(
+              Object.keys(files)
+                .filter((path) => pattern.test(path.replace(`/countries/${id}/`, '')))
+                .map((path) => files[path]()),
+            );
+          const names = /^(zones|areas)(?!.*postnummer)[^/]*$/;
+          const [file, zones, areas] = await Promise.all([
+            countryFiles[`/countries/${id}.json`](),
+            all(new RegExp(names.source.replace('(zones|areas)', 'zones'))),
+            all(new RegExp(names.source.replace('(zones|areas)', 'areas'))),
+          ]);
+          return makeCountry(file, joinData(zones, areas));
+        };
+        return { countries: await Promise.all(['no', 'se', 'dk'].map(load)), airports, defaults };
+      }
+
+      /** The areas that decide at the place, as the map of the site will draw them (MAP-30). */
+      function regionFeatures(site, [lat, lon]) {
+        const features = (regionsAt({ lat, lon }, site) ?? []).flatMap(({ zone, why, level }) =>
+          zone?.area && ['inside', 'near'].includes(why.kind) && level !== 'landsdel'
+            ? [
+                {
+                  type: 'Feature',
+                  properties: { own: why.kind === 'inside' },
+                  geometry: {
+                    type: 'MultiPolygon',
+                    coordinates: zone.area.polygons.map((rings) =>
+                      rings.map((ring) => [...ring, ring[0]]),
+                    ),
+                  },
+                },
+              ]
+            : [],
+        );
+        return { type: 'FeatureCollection', features };
+      }
+
+      const maps = CANDIDATES.map(({ name }) => {
+        const section = document.createElement('section');
+        section.innerHTML = `<div><h2></h2><p></p></div><div class="map"></div>`;
+        section.querySelector('h2').textContent = name;
+        document.querySelector('main').append(section);
+        const map = new MapLibre({
+          container: section.querySelector('.map'),
+          style: { version: 8, sources: {}, layers: [] },
+          center: [15, 63.5],
+          zoom: 3.6,
+          attributionControl: { compact: false },
+        });
+        return { map, said: section.querySelector('p') };
+      });
+
+      let moving = false;
+      for (const { map } of maps) {
+        map.on('move', () => {
+          if (moving) return;
+          moving = true;
+          for (const other of maps) {
+            if (other.map !== map)
+              other.map.jumpTo({ center: map.getCenter(), zoom: map.getZoom() });
+          }
+          moving = false;
+        });
+      }
+
+      const site = await siteAll();
+      let here = PLACES['All three'];
+
+      async function draw() {
+        const isDark = $('dark').checked;
+        document.body.style.colorScheme = isDark ? 'dark' : 'light';
+        const data = regionFeatures(site, here);
+        await Promise.all(
+          CANDIDATES.map(async (candidate, i) => {
+            const { map, said } = maps[i];
+            try {
+              const style = await styleOf(
+                isDark ? candidate.dark : candidate.light,
+                $('host').value,
+              );
+              map.setStyle(style, { diff: false });
+              map.once('styledata', () => addRegions(map, data, isDark));
+              said.textContent = Object.values(style.sources)
+                .map((source) => new URL(source.url ?? source.tiles[0]).host)
+                .join(', ');
+            } catch (error) {
+              said.textContent = `did not come: ${error.message}`;
+            }
+          }),
+        );
+      }
+
+      function addRegions(map, data, isDark) {
+        if (map.getSource('regions')) return;
+        const visibility = $('regions').checked ? 'visible' : 'none';
+        const own = isDark ? '#5eead4' : '#0a6c62';
+        const near = isDark ? '#a9b6ff' : '#4a5cb0';
+        const color = ['case', ['get', 'own'], own, near];
+        map.addSource('regions', { type: 'geojson', data });
+        map.addLayer({
+          id: 'regions-fill',
+          type: 'fill',
+          source: 'regions',
+          layout: { visibility },
+          paint: { 'fill-color': color, 'fill-opacity': 0.12 },
+        });
+        map.addLayer({
+          id: 'regions-line',
+          type: 'line',
+          source: 'regions',
+          layout: { visibility },
+          paint: { 'line-color': color, 'line-width': 2 },
+        });
+      }
+
+      for (const [name, place] of Object.entries(PLACES)) {
+        const button = Object.assign(document.createElement('button'), { textContent: name });
+        button.onclick = () => {
+          here = place;
+          maps[0].map.jumpTo({ center: [place[1], place[0]], zoom: place[2] });
+          draw();
+        };
+        $('places').append(button);
+      }
+      $('phone').onchange = () => {
+        document.querySelector('main').className = $('phone').checked ? 'phone' : '';
+        for (const { map } of maps) map.resize();
+      };
+      for (const id of ['dark', 'regions', 'host']) $(id).onchange = () => draw();
+      await draw();
+    </script>
+  </body>
+</html>

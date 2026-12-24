@@ -1,0 +1,18 @@
+#!/bin/sh
+# Nothing leaves this machine with a private term, another identity or a co-author line.
+terms="$HOME/.config/meshno/private-terms.txt"
+identity='Norway MeshCore <noreply@meshno.github.io>'
+list=$(grep -v -e '^#' -e '^ *$' "$terms") || { echo 'refused: the private terms list is missing or empty' >&2; exit 1; }
+
+refuse() { echo "refused: $(git log -1 --format=%h "$1"): $2" >&2; failed=1; }
+
+while read -r _ new _ _; do
+  case $new in *[!0]*) ;; *) continue ;; esac # a deletion
+  for commit in $(git rev-list "$new" --not --remotes="$1"); do
+    people=$(git log -1 --format='%an <%ae>%n%cn <%ce>' "$commit" | sort -u)
+    [ "$people" = "$identity" ] || refuse "$commit" 'not the project identity'
+    git log -1 --format=%B "$commit" | grep -qiE '^(co-authored-by|claude-session):|generated with' && refuse "$commit" 'co-author or tool line'
+    git -c core.quotePath=false show -m --text --format=%B "$commit" | grep -qiF -e "$list" && refuse "$commit" 'private term'
+  done
+done
+[ -z "$failed" ]

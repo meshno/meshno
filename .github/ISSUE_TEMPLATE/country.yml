@@ -1,0 +1,32 @@
+name: A new country
+description: You would like your country on MeshNO
+labels: [country]
+body:
+  - type: input
+    id: country
+    attributes:
+      label: Country
+    validations:
+      required: true
+  - type: textarea
+    id: community
+    attributes:
+      label: Its MeshCore community
+      description: Where it meets, and whether it has agreed on regions
+    validations:
+      required: true
+  - type: textarea
+    id: regions
+    attributes:
+      label: Regions
+      description: The levels, broad to narrow, and what they are called on air, if known
+  - type: textarea
+    id: radio
+    attributes:
+      label: Radio settings
+      description: Frequency, bandwidth, spreading factor, coding rate, and the legal limits, with their source
+  - type: textarea
+    id: data
+    attributes:
+      label: Data
+      description: Where borders and place names can be had, and under which licence

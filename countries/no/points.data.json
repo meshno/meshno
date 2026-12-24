@@ -1,0 +1,65 @@
+{
+  "command": "node tools/data/points.ts",
+  "datasets": [
+    {
+      "name": "Kartverket, the central place name register (SSR), Stedsnavn",
+      "licence": { "name": "CC BY 4.0", "url": "https://creativecommons.org/licenses/by/4.0/" },
+      "downloads": [
+        {
+          "url": "https://nedlasting.geonorge.no/geonorge/Basisdata/Stedsnavn/GML/Basisdata_0000_Norge_4258_Stedsnavn_GML.zip",
+          "made": "2026-11-20",
+          "fetched": "2026-11-25",
+          "sha256": "73a227242a4af77e09b404f52de80b68dd4fd9f56cea6f4e273ac9f898fe09c4"
+        }
+      ]
+    },
+    {
+      "name": "Statistics Norway (SSB), table 04859, residents of urban areas, the newest year",
+      "licence": { "name": "CC BY 4.0", "url": "https://creativecommons.org/licenses/by/4.0/" },
+      "downloads": [
+        {
+          "url": "https://data.ssb.no/api/pxwebapi/v2/tables/04859/data?lang=no&outputFormat=json-stat2&valuecodes[TettSted]=*&valuecodes[ContentsCode]=Bosatte&valuecodes[Tid]=top(1)",
+          "made": "2026-08-31",
+          "fetched": "2026-11-25",
+          "sha256": "443e21457f1b8888bfc3cebdea6440d5913dcac2991a3b713422b82f08fda527"
+        }
+      ]
+    },
+    {
+      "name": "Statistics Norway (SSB), Klass, kommuner 2026",
+      "licence": { "name": "CC BY 4.0", "url": "https://creativecommons.org/licenses/by/4.0/" },
+      "downloads": [
+        {
+          "url": "https://data.ssb.no/api/klass/v1/versions/3262",
+          "made": "2026-08-05",
+          "fetched": "2026-11-25",
+          "sha256": "b81407f34bc057a3c212710e4729d9b2abfe4435ac797a10c9c2e1234a3f16a7"
+        }
+      ]
+    },
+    {
+      "name": "Statistics Norway (SSB), Klass, urban areas 2026 to kommuner 2026",
+      "licence": { "name": "CC BY 4.0", "url": "https://creativecommons.org/licenses/by/4.0/" },
+      "downloads": [
+        {
+          "url": "https://data.ssb.no/api/klass/v1/correspondencetables/2945",
+          "made": "2026-08-17",
+          "fetched": "2026-11-25",
+          "sha256": "651190ed10e65eff0d47a37f952433babcab69c598d89f37a62c3451da2ea29e"
+        }
+      ]
+    },
+    {
+      "name": "Statistics Norway (SSB), Klass, economic regions 2024 to kommuner 2024",
+      "licence": { "name": "CC BY 4.0", "url": "https://creativecommons.org/licenses/by/4.0/" },
+      "downloads": [
+        {
+          "url": "https://data.ssb.no/api/klass/v1/correspondencetables/1602",
+          "made": "2024-01-05",
+          "fetched": "2026-11-25",
+          "sha256": "80cc92ee8d5e5305f332661d09d9961fd88f6f7a7062be149fb2b5be592c0396"
+        }
+      ]
+    }
+  ]
+}

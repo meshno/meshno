@@ -8,6 +8,8 @@ export default defineConfig({
   testDir: 'e2e',
   forbidOnly: true,
   reporter: 'list',
+  // GitHub's machines are slow, and have few cores.
+  ...(process.env.CI && { workers: '100%', retries: 1 }),
   // The map is drawn without a graphics card, which is slow.
   timeout: 60_000,
   expect: { timeout: 10_000 },

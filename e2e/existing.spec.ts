@@ -665,7 +665,9 @@ test('tuning’s bar and log are its own, also when it only reads the table (UI-
   await expect(bar).toBeVisible();
   const share = () =>
     page.evaluate(() => {
-      const fill = document.querySelector('[role="progressbar"]')?.firstElementChild;
+      const fill = document.querySelector(
+        '[role="progressbar"][aria-label="Tuning its timing"]',
+      )?.firstElementChild;
       return fill ? new DOMMatrixReadOnly(getComputedStyle(fill).transform).a : -1;
     });
   // Not the reading's full bar; a slow machine sees it a page or two late.

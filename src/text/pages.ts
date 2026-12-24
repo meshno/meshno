@@ -462,5 +462,7 @@ export const pageTexts = {
     sourcesTitle: (country: string) => `${country}’s data`,
     licencesTitle: 'Licences of the code it is built with',
     version: (version: string) => `MeshNO ${version}, under the GNU AGPL, version 3 only.`,
+    source: 'Source code, and how to help',
+    sourceUrl: 'https://github.com/meshno/meshno',
   },
 };

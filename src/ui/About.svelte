@@ -136,7 +136,10 @@
     <pre>{text}</pre>
   {/each}
 </details>
-<p class="muted">{t.version(version)}</p>
+<p class="muted">
+  {t.version(version)}
+  <a href={t.sourceUrl} target="_blank" rel="noopener">{t.source}</a>
+</p>
 <button class="link back" onclick={onclose}>{pageTexts.back}</button>
 
 <style>

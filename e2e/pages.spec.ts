@@ -96,6 +96,10 @@ test('opens About at its address, with each country and the licences', async ({ 
   await expect(
     page.getByText(/The only outside service is the map, from tiles\.versatiles\.org/),
   ).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Source code/ })).toHaveAttribute(
+    'href',
+    'https://github.com/meshno/meshno',
+  );
   for (const country of ['Norway', 'Sweden', 'Denmark']) {
     await expect(page.getByRole('heading', { name: `MeshCore in ${country}` })).toBeVisible();
   }

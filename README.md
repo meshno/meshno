@@ -101,8 +101,11 @@ visitor's address and the area viewed, and the page says so.
 
 ## Publishing
 
-For the maintainer: `sh tools/publish.sh preview` or `live` runs the checks, builds, shows what
-changes and asks before it pushes the built files. `git config core.hooksPath .githooks` switches on
+GitHub does it (`.github/workflows/publish.yml`), after every check has passed. What is merged to `main` goes to the
+preview, https://meshno.github.io/v3/. `Run workflow` on [Publish](https://github.com/meshno/meshno/actions/workflows/publish.yml)
+puts it live.
+
+For the maintainer: `git config core.hooksPath .githooks` switches on
 the push hook, which holds commits to the project's identity and to a private list of terms; it is off
 in a fresh clone.
 

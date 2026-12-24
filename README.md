@@ -1,13 +1,39 @@
+<div align="center">
+
+<img src="public/favicon.svg" width="88" alt="">
+
 # MeshNO
 
-A website for setting up [MeshCore](https://github.com/meshcore-dev/MeshCore) radios: the right
-settings and regions for a place, sent to a repeater over USB or the mesh, and the channels for a
-place. It runs in the browser alone, with no server behind it: https://meshno.github.io
+**Set up MeshCore radios for the place they stand in.**
 
-Something wrong, or your country missing? See [CONTRIBUTING.md](CONTRIBUTING.md).
+[**meshno.github.io**](https://meshno.github.io)
 
-`spec/` says what the site does and why, each requirement with its evidence. Code and tests name the
-requirements they meet (`MAP-30`, `UI-23`).
+[![Checks](https://github.com/meshno/meshno/actions/workflows/publish.yml/badge.svg?branch=main&event=push)](https://github.com/meshno/meshno/actions/workflows/publish.yml)
+[![MeshCore 1.18.0](https://img.shields.io/badge/MeshCore-1.18.0-0a6c62)](https://github.com/meshcore-dev/MeshCore)
+[![Licence: AGPL 3.0 only](https://img.shields.io/badge/licence-AGPL--3.0--only-0a6c62)](LICENSE)
+[![Pull requests welcome](https://img.shields.io/badge/pull_requests-welcome-0a6c62)](CONTRIBUTING.md)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme-dark.webp">
+  <img src=".github/readme-light.webp" alt="The regions of a repeater in Bergen, listed beside a map of the city">
+</picture>
+
+<sub>Map © OpenStreetMap contributors, ESA WorldCover (CC BY 4.0), Mapterhorn</sub>
+
+</div>
+
+[MeshCore](https://github.com/meshcore-dev/MeshCore) is a mesh of small LoRa radios. MeshNO gives each one the
+name, regions and settings that its country's community has agreed on. It runs in the browser alone, with no server
+behind it.
+
+- **New repeater**: put it on the map, and send its name, regions and settings over USB.
+- **Existing repeater**: read, tune and update it over the mesh, through your companion.
+- **Companion**: the channels for where you are, as codes to scan.
+- **Why regions**: a simulated mesh that shows what they do.
+- **Countries**: what Norway, Sweden and Denmark have chosen, on the map and side by side.
+
+**Something wrong, or your country missing?** [CONTRIBUTING.md](CONTRIBUTING.md) says how to help. A new country is
+data, and no change to the code.
 
 ## Run it
 
@@ -18,6 +44,9 @@ On the dev server, `?simulate` gives a simulated companion and repeater (admin p
 guest `guest`) in place of a radio. It runs at the pace of the air and loses 10 % of the packets in
 each direction; `?simulate=0` loses none, `?simulate=30` loses 30 %. `?lab` adds LabLand, an invented
 island in the North Sea with the bench's radio (`countries/xl.json`).
+
+`spec/` says what the site does and why, each requirement with its evidence. Code and tests name the
+requirements they meet (`MAP-30`, `UI-23`).
 
 ## Rules
 

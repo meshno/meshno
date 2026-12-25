@@ -57,7 +57,9 @@ test('refuses a place outside the countries and a limit out of range', async ({ 
   // UI-33: the supported countries are named.
   await page.getByRole('combobox').fill('51.5, -0.12');
   await page.getByRole('combobox').press('Enter');
-  await expect(page.getByText('That is outside Norway, Sweden and Denmark.')).toBeVisible();
+  await expect(
+    page.getByText('That is outside Norway, Sweden, Denmark and Finland.'),
+  ).toBeVisible();
 
   await page.getByRole('combobox').fill('halden');
   await page.getByRole('option').first().getByRole('button').click();

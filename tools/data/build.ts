@@ -62,8 +62,10 @@ export function buildAreas(
 export function checkAccuracy(level: string, edges: Edge[], file: AreasFile): void {
   const decoded = decodeAreas(file).areas.get(level) ?? new Map<string, never>();
   const areas = new Map([...decoded].map(([code, polygons]) => [code, makeArea(polygons)]));
-  const codes = new Set(edges.flatMap(({ left, right }) => [left, right]));
-  if (areas.size !== codes.size - 2) throw new Error(`${level}: an area is missing`);
+  const faces = new Set(edges.flatMap(({ left, right }) => [left, right]));
+  faces.delete('');
+  faces.delete(SEA);
+  if (areas.size !== faces.size) throw new Error(`${level}: an area is missing`);
   const wrong = wrongPlaces(samplePlaces({ edges, sea: SEA }, LIMITS, SAMPLES), areas);
   if (wrong.length > 0) throw new Error(`${level}: wrong at ${JSON.stringify(wrong.slice(0, 5))}`);
   const points = file.arcs.reduce((sum, arc) => sum + arc.length / 2, 0);

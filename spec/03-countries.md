@@ -1,7 +1,7 @@
 # 03 Countries
 
 What a country file says and what is done with it. The files are `countries/*.json`, their
-schema is `countries/country.schema.json`, and the defaults are `countries/defaults.json`, which also holds `area`: `name`, all the site's countries together (`the Nordics`), said on the start as `MeshCore node configurator for the Nordics`, and `levels`, the countries' own levels said in their words (`kommuner, fylker, län and landsdeler`), said in the start's introduction; each in every language there is. A new country's levels are added there. What is
+schema is `countries/country.schema.json`, and the defaults are `countries/defaults.json`, which also holds `area`: `name`, all the site's countries together (`the Nordics`), said on the start as `MeshCore node configurator for the Nordics`, and `levels`, the countries' own levels said in their words (`kommuner, fylker, län, landsdeler and maakunnat`), said in the start's introduction; each in every language there is. A new country's levels are added there. What is
 generated for a country is in its folder there. Evidence as in chapter 02.
 
 ## A country file
@@ -50,9 +50,9 @@ the model were simplified for another purpose, and nothing is built from them.
 
 | ID | requirement | evidence |
 |---|---|---|
-| CTRY-70 | Areas, the coast and the territory come from the official source named in `sources`, or for a convention of a community (Denmark's hand-drawn areas and postcode layers) from what that community publishes. Sweden and Denmark have no official source that needs no account and whose terms are clear: theirs come from OpenStreetMap. | O |
+| CTRY-70 | Areas, the coast and the territory come from the official source named in `sources`, or for a convention of a community (Denmark's hand-drawn areas and postcode layers) from what that community publishes. Sweden and Denmark have no official source that needs no account and whose terms are clear: theirs come from OpenStreetMap, as do Finland's, whose open official areas are drawn for smaller maps. | O |
 | CTRY-71 | They are in longitude and latitude, in degrees, with five decimals. No plane, projection or tile grid is in the data or on the way to it, except where a source is published in one; then it is converted once, at the start. | O |
-| CTRY-72 | Against the source at full detail, a place more than 50 m from any border between two areas on land, and more than 200 m from the coast, is in the same area. What makes the data checks this at 10,000 places in each country, half of them within 1 km of a border or coast, and stops if one differs. An islet with no place 200 m from its coast is left out where land of the same area is within 3 km. | O, to start: where 50 m and 200 m do not fit the budget of 250 kB (README, "Budgets"), what each costs is weighed, and chooses. Norway's fit: areas, territory and zones are 241 kB, and at 75 m and 300 m 15 of 10,000 were wrong. Sweden's fit: 211 kB, and at 75 m and 300 m 12 were wrong. Denmark's fit: 168 kB, and at 75 m and 300 m 25 were wrong |
+| CTRY-72 | Against the source at full detail, a place more than 50 m from any border between two areas on land, and more than 200 m from the coast, is in the same area. What makes the data checks this at 10,000 places in each country, half of them within 1 km of a border or coast, and stops if one differs. An islet with no place 200 m from its coast is left out where land of the same area is within 3 km, with any ground of another area in it. | O, to start: where 50 m and 200 m do not fit the budget of 250 kB (README, "Budgets"), what each costs is weighed, and chooses. Norway's fit: areas, territory and zones are 241 kB, and at 75 m and 300 m 15 of 10,000 were wrong. Sweden's fit: 211 kB, and at 75 m and 300 m 12 were wrong. Denmark's fit: 168 kB, and at 75 m and 300 m 25 were wrong |
 | CTRY-73 | Areas of one level that share a border share it exactly: no gap and no overlap, unless the level `overlaps`. | O |
 | CTRY-74 | No area of the source is left out, and each has the source's code and name. Left out are Svalbard's and Jan Mayen's, 7 of Norway's 3,382 postcodes, as no kommune holds them. | O |
 | CTRY-75 | What the areas decide and what the map draws are the same shapes (MAP-11). | O |
@@ -63,7 +63,7 @@ the model were simplified for another purpose, and nothing is built from them.
 | CTRY-82 | Denmark's areas and postcode layers are the shapes meshguide.dk publishes, not simplified, only rounded to the five decimals of CTRY-71. | O |
 | CTRY-83 | At each place of `test/meshguide.json` that is in Denmark, MeshNO gives every region that meshguide.dk gives, but `se12`, which is Skåne's and comes across the border. Beyond them it gives only `europe`, `eu`, `dk`, the airport, and regions across a border. The file is meshguide.dk's own answers, by `tools/meshguide.ts`. | O: parity with meshguide.dk, with our airports, borders and delays; the same regions are given, but MeshNO hangs `dk` and `eu` under `europe`, the standard region, where meshguide.dk hangs `dk` under `eu` |
 | CTRY-80 | A name list from an official register is used where it fits: its kinds tell towns, villages and districts apart. Else OpenStreetMap's. | O |
-| CTRY-84 | From OpenStreetMap: rank 0 `city`; 1 `town`; 2 `village`; 3 `suburb`, `quarter`; 4 `neighbourhood`; no hamlets. Only places drawn as a point. Their name, in Sweden those in Swedish, the Sami languages, Finnish and Meänkieli, in Denmark in Danish; no old, short or local names. Those of the same name within 2 km once. Sweden: 8,042 places, Denmark: 3,478. | O; of Sweden's 501 drawn as areas 248 have a name that no point has, most of them blocks |
+| CTRY-84 | From OpenStreetMap: rank 0 `city`; 1 `town`; 2 `village`; 3 `suburb`, `quarter`; 4 `neighbourhood`; no hamlets. Only places drawn as a point. Their name, in Sweden those in Swedish, the Sami languages, Finnish and Meänkieli, in Denmark in Danish, in Finland in Finnish, Swedish and the Sami languages; no old, short or local names. Those of the same name within 2 km once. Sweden: 8,042 places, Denmark: 3,478, Finland: 9,856. | O; of Sweden's 501 drawn as areas 248 have a name that no point has, most of them blocks |
 | CTRY-81 | From Norway's register (SSR): rank 0 `By`; 1 `Tettsted`; 2 `Tettbebyggelse`, `Bygdelag (bygd)`; 3 `Bydel`, `Tettsteddel`; 4 `Boligfelt`. Names in public use only, the Norwegian one first, and those of the same name within 2 km once. 6,251 places. | O |
 
 | country | areas | names for search and repeaters | not official, and why |
@@ -71,6 +71,7 @@ the model were simplified for another purpose, and nothing is built from them.
 | Norway | Kartverket: kommuner, fylker, coast (N100; the more detailed N50 is 5.4 GB, and in Bergen nine of ten of its coast points are within 24 m of N100's, half within 2 m; N100 leaves out small skerries), postcodes | Kartverket, SSR. Of 141 names sampled from the list in use, 112 are there as a settlement, 5 of them as a hamlet (`Grend`), which is not used: all 21 cities, 29 of 30 towns, 18 of 30 villages, 44 of 60 districts | |
 | Sweden | OpenStreetMap: kommuner, län, coast, territory. SCB: their names and codes | OpenStreetMap | Lantmäteriet needs an account; its names put villages, farms and cottages under one kind, and districts have none |
 | Denmark | OpenStreetMap: kommuner, regioner, coast, territory, and addresses for the postcodes in names. meshguide.dk: hand-drawn areas and postcode layers, whose shapes it took from DAWA: the credit is DAWA's publisher's, in the form its terms ask for | OpenStreetMap | DAGI needs an account; whether the Danish register tells the kinds apart was not to be read |
+| Finland | OpenStreetMap: kunnat, maakunnat, coast, territory, with their names and codes; the 308 kunnat have the codes and Finnish names of Statistics Finland (2026-12-24) | OpenStreetMap | Statistics Finland's areas are for maps of 1:1,000,000 and smaller |
 
 ### Made by rule
 
@@ -85,6 +86,9 @@ the model were simplified for another purpose, and nothing is built from them.
 | Sweden's kommuner | OpenStreetMap's, which have to have SCB's codes and names and fill the territory. The land is cut at its coast: Mälaren, Vänern, Vättern and Hjälmaren are in their kommuner, as are the inlets it draws as inland water. Where it draws land on land, 9 known places, it is land; another stops the build |
 | Denmark's kommuner | OpenStreetMap's, 98, their land cut at its coast. The name is OpenStreetMap's without `Kommune` and its genitive; the full one is kept as `full`. Land in no kommune, as Ertholmene, is in the territory, and at home in the nearest. A border that crosses itself by 1 m when rounded, near Kolding, is left out; another stops the build |
 | Denmark's postcodes in names | OpenStreetMap's addresses, one per postcode in each 100 m, with which 70 % of those in 1000 to 1999, in central Copenhagen, and 99.9 % of the others get their own; a place has the postcode of the nearest, up to 2 km, and beyond that of the nearest area so made. CTRY-72 does not hold for them, as there is no source to hold them against |
+| Finland's kunnat | OpenStreetMap's, their land cut at its coast. The name is OpenStreetMap's, which is in the language most speak there: `Raseborg`, not `Raasepori`; the others are kept for search. Pyhäjoki's ground inside Raahe is left out of Raahe by hand, and a kunta is in the maakunta that most of it is in |
+| Finland's postcodes in names | Statistics Finland's areas of the year, 3,018, land only; a place at sea has the nearest. Four corners are moved 1 m, where rounding makes a border cross itself |
+| Finland's maakunnat | by their ISO 3166-2 number, `fi-18` for Uusimaa, as repeaters there have it on air. Statistics Finland numbers them otherwise: its 18 is Kainuu |
 | airports | made by a tool of its own, with its record in `airports.data.json`. OurAirports, with scheduled service and a code, and the nearest somewhere in a country's box or 25 km from it; the region is the code in lower case; heliports left out; those that close are kept as retired |
 
 ## Adding and removing
@@ -197,6 +201,26 @@ landsdeler, 22 cities, 3,375 postcodes.
 
 98 kommuner, 5 regioner, 39 areas, 204 postcodes with a layer, 1,089 postcodes in names. meshguide.dk's other area, `se12`, is Sweden's: where
 it is further than 25 km from Skåne, as on Bornholm, a place does not carry it (O).
+
+## Finland
+
+| | |
+|---|---|
+| place level | `kunta`; described by kunta and maakunta |
+| regions | maakunta (inside, or within 25 km), kunta (5), the closest airport |
+| hangs under | kunta under its maakunta, the rest under `fi`, `fi` under `europe` |
+| across a border | maakunta, kunta |
+| default region | country, maakunta, kunta |
+| name | `FI-{postinumero\|kunta} {place}`; the nearest place within 3 km that is not the kunta's |
+| searchable | postcodes |
+| settings of its own | loop detection moderate |
+
+308 kunnat, 19 maakunnat, 3,018 postcodes. `fi`, the radio settings and loop detection are meshcore.fi's. The regions
+below `fi` are the owner's choice (2026-12-24), made as Norway's are, and not yet agreed in Finland. What
+is in use was read from corescope.meshcore.fi that day: `fi` is on 170 repeaters; `fi-18`, `fi-hel` and
+`fi-tmp` on 3 or 4 each; the busiest channels that are not for tools are `#test`, `#bot` and `#finland`,
+so the country's is `finland`; and names follow no one form. `ee` comes with Estonia, as a neighbour's.
+The simulated mesh has no Finnish nodes yet, and so Finland no story (UI-90).
 
 ## Open
 

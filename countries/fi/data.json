@@ -1,0 +1,7 @@
+{
+"command":"node --max-old-space-size=12000 tools/data/fi.ts",
+"datasets":[
+{"what":"Kunnat, maakunnat, the territory, the coast, towns, villages and districts","name":"OpenStreetMap, Finland, by Geofabrik","url":"https://download.geofabrik.de/europe/finland.html","licence":{"name":"ODbL 1.0","url":"https://opendatacommons.org/licenses/odbl/1-0/"},"files":["areas.json","places.json","zones.json"],"downloads":[{"url":"https://download.geofabrik.de/europe/finland-261223.osm.pbf","made":"2026-12-23","fetched":"2026-12-24","sha256":"44aadf0e4bc672fdd7bf4f11d6ec2fecb077236354529772119c5fde24bf17f4"}]},
+{"what":"Postcode areas, for the postcodes in names","name":"Statistics Finland, Paavo postal code areas","url":"https://stat.fi/en/services/statistical-data-services/geographic-data/statistical-areas/postal-code-areas","licence":{"name":"CC BY 4.0","url":"https://creativecommons.org/licenses/by/4.0/"},"files":["areas.postinumero.json","zones.postinumero.json"],"downloads":[{"url":"https://geo.stat.fi/geoserver/postialue/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=postialue:pno_2026&srsName=EPSG:4326&propertyName=posti_alue,nimi,geom&outputFormat=csv","made":"2026-01-01","fetched":"2026-12-24","sha256":"8b19d23af67ddc8fbca6b8c1e718f295337cb84dd91ae4bfbbf2c247f1bb870c"}]}
+]
+}

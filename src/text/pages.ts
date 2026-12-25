@@ -420,7 +420,7 @@ export const pageTexts = {
     countries: 'What each country has chosen →',
     title: 'About MeshNO',
     intro: [
-      'MeshNO is made by Norwegian MeshCore users, with help from the Swedish and Danish communities, for anyone putting up a repeater in Norway, Sweden and Denmark: NO for Norden, the Nordic countries. It is a community tool, not part of the MeshCore project. It gives every node it sets up a readable name and the same regions as its neighbours. Without that, each repeater ends up with its own improvised set.',
+      'MeshNO is made by Norwegian MeshCore users, with help from the Swedish and Danish communities, for anyone putting up a repeater in Norway, Sweden, Denmark and Finland: NO for Norden, the Nordic countries. It is a community tool, not part of the MeshCore project. It gives every node it sets up a readable name and the same regions as its neighbours. Without that, each repeater ends up with its own improvised set.',
     ],
     /** What is sent where (MAP-83, LINK-10). */
     sent: (host: string) =>

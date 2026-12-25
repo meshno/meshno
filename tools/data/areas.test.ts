@@ -197,6 +197,20 @@ test('islets near other land of their area go, and others stay', () => {
   expect(withoutIslets(arcs, { sea: SEA, thin: 200, near: 1000 })).toEqual([land, alone, other]);
 });
 
+test('a patch of another area goes with the islet that it is in', () => {
+  const ringArc = (left: string, right: string, ring: Ring): Arc => ({
+    points: [...ring, ...ring.slice(0, 1)],
+    left,
+    right,
+  });
+  const land = ringArc('a', SEA, box(0, 0, 5000, 5000));
+  const inLand = ringArc('b', 'a', box(1000, 1000, 1050, 1050));
+  const islet = ringArc('a', SEA, box(5200, 0, 5300, 100));
+  const inIslet = ringArc('b', 'a', box(5220, 20, 5250, 50));
+  const options = { sea: SEA, thin: 200, near: 1000 };
+  expect(withoutIslets([land, inLand, islet, inIslet], options)).toEqual([land, inLand]);
+});
+
 test('a file made is the areas that went in', () => {
   const file = buildAreas(withSea, 'part', limits, true);
   const { territory, areas } = decodeAreas(file);

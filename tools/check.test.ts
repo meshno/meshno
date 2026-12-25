@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import defaults from '../countries/defaults.json';
 import dk from '../countries/dk.json';
+import fi from '../countries/fi.json';
 import no from '../countries/no.json';
 import se from '../countries/se.json';
 import {
@@ -62,6 +63,7 @@ it.each([
   ['no', no],
   ['se', se],
   ['dk', dk],
+  ['fi', fi],
 ])('finds nothing wrong with the file of %s', (id, file) => {
   expect(checkFile(file, id)).toEqual([]);
 });

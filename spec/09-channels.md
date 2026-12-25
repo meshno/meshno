@@ -54,7 +54,7 @@ A neighbour is a region carried as one (ZONE-33's `near`); a city carried by its
 `#oslo` is `no-oslo`'s, and Oslo kommune and fylke have none. `#stockholm` is `se-stockholm`'s and
 `#stockholms-lan` is `se01`'s. `#gotland` is `se09`'s, and its only kommun has none. `#lund` is
 `se-lund`'s and Norway's Lund has `#lund-kommune`. Herøy is `#heroy-nordland` and
-`#heroy-more-og-romsdal`. 688 regions have a name, and 51 have another's.
+`#heroy-more-og-romsdal`. 1,015 regions have a name, and 51 have another's.
 
 Where the text leaves it open, so that no order decides (CHAN-29): a zone's group, in CHAN-24 and the
 third of CHAN-25, is the one on the nearest broader `every` level that has no points, and a zone in

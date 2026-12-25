@@ -1,11 +1,12 @@
-import type { Arc } from './arcs.ts';
+import { holdsPoint, type Arc } from './arcs.ts';
 import { cellsIn, cellsOf, push } from './grid.ts';
 import { distance, keyOf, METRES, narrowing, ringArea, type Point } from './planar.ts';
 import { isThin } from './thin.ts';
 
 /**
  * Leaves out islets, and pools of the sea, where every place is within `thin` metres of the coast,
- * if land of the same area that is kept is within `near` metres. The largest are kept first.
+ * if land of the same area that is kept is within `near` metres. The largest are kept first. Ground of
+ * another area inside an islet goes with it.
  */
 export function withoutIslets(
   arcs: Arc[],
@@ -33,7 +34,13 @@ export function withoutIslets(
     keep(arc);
     thinArcs.delete(arc);
   }
-  const left = arcs.filter((arc) => !thinArcs.has(arc));
+  const gone = [...thinArcs].map(({ points }) => points.slice(1));
+  const isInGone = (arc: Arc): boolean => {
+    const [point] = arc.points;
+    if (!point || !isRing(arc) || landOf(arc)) return false;
+    return gone.some((ring) => holdsPoint(ring, point));
+  };
+  const left = arcs.filter((arc) => !thinArcs.has(arc) && !isInGone(arc));
   const fragments = fragmentsOf(left, new Set([...thinArcs].flatMap(endsOf)), {
     sea,
     thin,

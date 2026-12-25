@@ -17,7 +17,7 @@ interface Line {
   b: Point;
 }
 
-const BAND = 500;
+const BAND = 50;
 /**
  * An edge nearer to a point than this is taken through it. Else edges that run side by side are cut
  * again and again. With more, an edge would be taken through both corners it passes between.

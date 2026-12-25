@@ -30,7 +30,7 @@ behind it.
 - **Existing repeater**: read, tune and update it over the mesh, through your companion.
 - **Companion**: the channels for where you are, as codes to scan.
 - **Why regions**: a simulated mesh that shows what they do.
-- **Countries**: what Norway, Sweden and Denmark have chosen, on the map and side by side.
+- **Countries**: what Norway, Sweden, Denmark and Finland have chosen, on the map and side by side.
 
 **Something wrong, or your country missing?** [CONTRIBUTING.md](CONTRIBUTING.md) says how to help. A new country is
 data, and no change to the code.

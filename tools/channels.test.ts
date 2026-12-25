@@ -299,7 +299,7 @@ describe('the real names', () => {
   const { names, served } = makeChannelNames(site, {});
 
   it('are as chapter 09 says', () => {
-    expect(Object.keys(names)).toHaveLength(688);
+    expect(Object.keys(names)).toHaveLength(1015);
     expect(Object.keys(served)).toHaveLength(51);
     expect(names).toMatchObject({
       'no-oslo': 'oslo',

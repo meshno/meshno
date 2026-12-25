@@ -585,13 +585,20 @@ describe('real examples', () => {
     expect(names({ lat: 55.1, lon: 14.7 }, {}, real)).not.toContain('se12');
   });
 
+  it.each([
+    ['Helsinki', 60.1841, 24.9497, 'europe eu fi fi-18 fi-091 hel'],
+    ['Tornio', 65.848, 24.146, 'europe eu fi fi-10 fi-851 kem se se25 se2583'],
+  ])('%s, and what comes across the border', (_, lat, lon, expected) => {
+    expect(names({ lat, lon }, {}, real).join(' ')).toBe(expected);
+  });
+
   it('Haparanda has an airport in Finland', () => {
     expect(names({ lat: 65.84, lon: 24.13 }, {}, real)).toContain('kem');
   });
 
   it.each([
     ['London', 51.5, -0.12],
-    ['Helsinki', 60.17, 24.94],
+    ['Tallinn', 59.437, 24.7536],
     ['the North Sea', 57, 3],
   ])('%s is refused', (_, lat, lon) => {
     expect(real.countries).not.toEqual([]);

@@ -193,6 +193,8 @@ describe('the real countries', () => {
     ['tromso', 'no', 'Tromsø', null],
     ['Tukholma', 'se', 'Stockholm', 'Tukholma'],
     ['kobenhavn', 'dk', 'København', null],
+    ['helsingfors', 'fi', 'Helsinki', 'Helsingfors'],
+    ['00530', 'fi', 'Kallio', null],
     ['Ålborg', 'dk', 'Aalborg', null],
     ['goteborg', 'se', 'Göteborg', null],
     ['5014', 'no', 'Bergen', null],
@@ -215,7 +217,7 @@ describe('the real countries', () => {
       }
     }
     // With LabLand’s two districts (CTRY-32).
-    expect(zones).toBe(3377);
+    expect(zones).toBe(6395);
   });
 
   it('is quick enough while typing', () => {

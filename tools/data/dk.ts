@@ -77,11 +77,13 @@ export function territoryOf(areas: OsmArea[]): Edge[] {
 
 /** The kommuner, the regioner, the territory and the coast, laid over each other in it. */
 export function layDenmark(areas: OsmArea[], coast: Edge[], loops: Point[]): Laid[] {
-  const sets = [
-    edgesByCode(onlyThose(areas, isKommune)),
-    edgesByCode(onlyThose(areas, isRegion)),
-    territoryOf(areas),
-  ];
+  const kommuner = edgesByCode(onlyThose(areas, isKommune));
+  const regioner = edgesByCode(onlyThose(areas, isRegion));
+  return layCountry([kommuner, regioner, territoryOf(areas)], coast, loops);
+}
+
+/** A country's kommuner, their groups and its territory, with the coast, laid over each other. */
+export function layCountry(sets: [Edge[], Edge[], Edge[]], coast: Edge[], loops: Point[]): Laid[] {
   const isLoop = ({ a, b }: Laid): boolean =>
     loops.some((loop) => [a, b].every((end) => distance(end, loop, loop) < LOOP_M));
   const laid = overlay([...sets, coast], []).filter((piece) => !isLoop(piece));

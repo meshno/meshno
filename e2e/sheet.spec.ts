@@ -80,6 +80,47 @@ test('a swipe up raises it before its content scrolls, and one in a dialog leave
   await expect.poll(() => share(page)).toBeCloseTo(0.95, 1);
 });
 
+test('About scrolls at the first swipe, however short, and leaves the start as it was', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect.poll(() => share(page)).toBeGreaterThan(0.5);
+  await page.waitForTimeout(600);
+  const start = await share(page);
+  await page.getByRole('link', { name: 'About' }).click();
+  await expect.poll(() => share(page)).toBeCloseTo(0.95, 1);
+  const body = page.locator('main .body');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await swipe(page, [200, 700], [200, 620]);
+  await expect.poll(() => body.evaluate((element) => element.scrollTop)).toBeGreaterThan(20);
+  await page.goBack();
+  await expect.poll(() => share(page)).toBeCloseTo(start, 1);
+});
+
+test('one long swipe raises it and goes on to scroll, and a short one raises it', async ({
+  page,
+}) => {
+  await page.goto('/?p=countries');
+  await expect.poll(() => share(page)).toBeCloseTo(0.56, 1);
+  const body = page.locator('main .body');
+  await expect
+    .poll(() => body.evaluate((e) => e.scrollHeight - e.clientHeight))
+    .toBeGreaterThan(400);
+  const { height } = page.viewportSize() ?? { height: 0 };
+  await swipe(page, [200, height - 30], [200, height - 80]);
+  await expect.poll(() => share(page)).toBeCloseTo(0.95, 1);
+  expect(await body.evaluate((element) => element.scrollTop)).toBe(0);
+
+  await page.reload();
+  await expect.poll(() => share(page)).toBeCloseTo(0.56, 1);
+  await expect
+    .poll(() => body.evaluate((e) => e.scrollHeight - e.clientHeight))
+    .toBeGreaterThan(400);
+  await swipe(page, [200, height - 30], [200, height - 30 - height * 0.45]);
+  await expect.poll(() => share(page)).toBeCloseTo(0.95, 1);
+  expect(await body.evaluate((element) => element.scrollTop)).toBeGreaterThan(20);
+});
+
 test('follows the finger, settles where it is let go, and a tap does not move it', async ({
   page,
 }) => {

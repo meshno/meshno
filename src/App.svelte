@@ -102,8 +102,8 @@
 
   const theme = $derived(choice === 'system' ? (isDark ? 'dark' : 'light') : choice);
   const isNarrow = $derived(width <= 720);
-  /** Too short for its head, foot and something between unless it is raised: a phone on its side. */
-  const isShort = $derived(height < 500);
+  /** Always raised: `About` is only read, and a phone on its side has no room for less. */
+  const isFull = $derived(height < 500 || plan.page === 'about');
   /** The story of `Why regions`, whose card is small, as the map tells it (UI-90). */
   const isTold = $derived(plan.page === 'why' && story.isOn);
   /** Playing, it is a caption at the foot of the map, without the head. */
@@ -114,10 +114,10 @@
   );
   /** How much of the window a phone's sheet takes (UI-03). */
   const resting = $derived(isFirst ? 0.8 : 0.56);
-  const share = $derived(plan.isPicking ? 0.22 : isRaised || isShort ? RAISED : resting);
+  const share = $derived(plan.isPicking ? 0.22 : isRaised || isFull ? RAISED : resting);
   /** The start's sheet is as high as what is in it, at most its share (as the earlier site's). */
   const fits = $derived(
-    isNarrow && dragged === null && isFirst && !isRaised && !isShort && !plan.isPicking,
+    isNarrow && dragged === null && isFirst && !isRaised && !isFull && !plan.isPicking,
   );
   /** Where it rests, px. */
   const restHeight = $derived(
@@ -185,6 +185,15 @@
   $effect(() => {
     if (plan.isTall) isRaised = true;
   });
+  // A page opens at its own height, and leaves the card under it as it was.
+  let pageBefore = plan.page;
+  let wasRaised = false;
+  $effect(() => {
+    if (plan.page === pageBefore) return;
+    if (pageBefore === null) wasRaised = isRaised;
+    pageBefore = plan.page;
+    isRaised = plan.page === null && wasRaised;
+  });
   $effect(() => {
     if (plan.step === before) return;
     const was = before;
@@ -225,10 +234,11 @@
     wasPicking = plan.isPicking;
   });
 
-  // A finger moves it from its head, or from what is in it where that would not scroll (UI-03).
+  // A finger moves it from its head, or from what is in it where that would not scroll. Raised, the
+  // same swipe goes on to scroll what is in it (UI-03).
   $effect(() => {
     const element = card;
-    if (!element || !isNarrow || isShort) return;
+    if (!element || !isNarrow || isFull || isMovie) return;
     let start: {
       x: number;
       y: number;
@@ -266,12 +276,20 @@
       if (!isMine) return;
       event.preventDefault();
       points = [...points.slice(-8), { y: touch.clientY, at: event.timeStamp }];
-      dragged = held(start.height - dy, restHeight, height * RAISED);
+      const past = start.height - dy - height * RAISED;
+      if (start.isOnHead) dragged = held(start.height - dy, restHeight, height * RAISED);
+      else {
+        dragged = held(Math.min(start.height - dy, height * RAISED), restHeight, height * RAISED);
+        if (dy < 0) body?.scrollTo(0, Math.max(0, past));
+      }
     };
     const onend = ({ timeStamp }: TouchEvent): void => {
       if (isMine && dragged !== null) {
         const heights = [restHeight, height * RAISED];
-        isRaised = settle(dragged, speedOf(points, timeStamp), heights) === heights[1];
+        const speed = speedOf(points, timeStamp);
+        // Pushed up from what is in it, it is to be read, however short the push.
+        const isPushed = !start?.isOnHead && dragged > (start?.height ?? 0) + SLOP && speed >= 0;
+        isRaised = isPushed || settle(dragged, speed, heights) === heights[1];
       }
       dragged = null;
       start = null;
@@ -454,7 +472,7 @@
     inert={isStart && !isSaying}
     aria-hidden={isStart && !isSaying}
   >
-    <div class="body" class:still={isNarrow && !isRaised && !isShort} bind:this={body}>
+    <div class="body" class:still={isNarrow && !isRaised && !isFull} bind:this={body}>
       {#if plan.failed}
         <p class="warn" role="alert">
           {t.failed}

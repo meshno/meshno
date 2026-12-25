@@ -262,15 +262,13 @@ function positionLines(
   // A running repeater that shares nothing keeps its stored position, not zeroed (MESH-87).
   if (keeps && share === 'no') return [];
   const [north, east] = share === 'pin' ? [lat, lon] : [0, 0];
-  const isSet =
-    gpsAdvert !== null &&
-    (gpsAdvert === '> prefs' ||
-      gpsAdvert.startsWith('Unknown command') ||
-      (share === 'no' && gpsAdvert === '> none'));
+  // The stored position is shared, or none. A board without GPS commands knows neither.
+  const policy = share === 'pin' ? 'prefs' : 'none';
+  const isSet = gpsAdvert === `> ${policy}` || gpsAdvert?.startsWith('Unknown command');
   return [
     `set lat ${degrees(north)}`,
     `set lon ${degrees(east)}`,
-    ...(isSet ? [] : ['gps advert prefs']),
+    ...(isSet ? [] : [`gps advert ${policy}`]),
   ];
 }
 

@@ -76,10 +76,10 @@ gives 84; 64 times `a` (read as `A`) gives 76.
 | SET-55 | A password is at most 15 bytes, with spaces at the ends removed, other white space kept: `set guest.password <p>` and `password <p>`, each sent only if filled in. One of only spaces is refused. | F `CommonCLI.h:31,39`, `CommonCLI.cpp:267-272,513-516` |
 | SET-56 | The position is shared from the pin, from the repeater's GPS, or not at all; as the settings recommend. On a running repeater see MESH-87. | O |
 | SET-57 | From the pin: `set lat <n>`, `set lon <n>`, with five decimals. Not at all: both 0, as an earlier position would otherwise be sent on. | F `CommonCLI.cpp:170-180,542-549`; O |
-| SET-58 | From the pin or not at all: also `gps advert prefs`, unless `gps advert` answered `> prefs`, or `Unknown command`, as a board without GPS commands does. Nor for not at all if it answered `> none`: that shares nothing, and `prefs` would share 0, 0. An answer that is missing is no reason to leave it out. So it is in the copied block too, and over the mesh when `gps advert` was not read. | F `CommonCLI.cpp:346,390-416,482`, `AdvertDataHelpers.h:29-30`, the same at 1.15.0, 1.16.0 and 1.17.1; O |
+| SET-58 | From the pin: also `gps advert prefs`, which shares the stored position. Not at all: `gps advert none`, as `prefs` would share 0, 0. Neither is sent where `gps advert` answered so already, or `Unknown command`, as a board without GPS commands does. An answer that is missing is no reason to leave it out. So it is in the copied block too, and over the mesh when `gps advert` was not read. | F `CommonCLI.cpp:346,390-416,482`, `AdvertDataHelpers.h:29-30`, the same at 1.15.0, 1.16.0 and 1.17.1; O |
 | SET-59 | From the GPS: `gps on`, `gps advert share`. | F `CommonCLI.cpp:347-354,409-412` |
-| SET-60 | Until `gps advert` has been answered `> prefs`, `Unknown command` or, for not at all only, `> none`, the page does not say that the position is no longer shared, nor that only the pin is. | F `CommonCLI.cpp:390-416`; O |
-| SET-61 | `gps advert` is not read again after `gps advert prefs`, over USB or the mesh: the reply of the set is the check. | O |
+| SET-60 | Until `gps advert` has been answered as SET-58 sets it, or `Unknown command`, the page does not say that the position is no longer shared, nor that only the pin is. | F `CommonCLI.cpp:390-416`; O |
+| SET-61 | `gps advert` is not read again after it is set, over USB or the mesh: the reply of the set is the check. | O |
 
 ## The block
 

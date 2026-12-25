@@ -57,7 +57,7 @@ export const sendTexts = {
   shared: {
     pin: (at: string) => `Its adverts will say that it is at ${at}.`,
     gps: 'Its adverts will say where its GPS has it.',
-    no: 'Its adverts will have no position.',
+    no: 'Its adverts will have no position, or 0, 0 from a board without GPS support.',
   },
   leave: 'A node is being set up. Leave, and stop sending to it?',
   port: {

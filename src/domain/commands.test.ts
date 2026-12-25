@@ -123,9 +123,11 @@ describe('the block', () => {
     ['pin', '> none', ['set lat 60.39750', 'set lon 5.32450', 'gps advert prefs']],
     ['pin', '> prefs', ['set lat 60.39750', 'set lon 5.32450']],
     ['pin', 'Unknown command', ['set lat 60.39750', 'set lon 5.32450']],
-    ['no', null, ['set lat 0.00000', 'set lon 0.00000', 'gps advert prefs']],
+    ['no', null, ['set lat 0.00000', 'set lon 0.00000', 'gps advert none']],
     ['no', '> none', ['set lat 0.00000', 'set lon 0.00000']],
-    ['no', '> share', ['set lat 0.00000', 'set lon 0.00000', 'gps advert prefs']],
+    ['no', '> prefs', ['set lat 0.00000', 'set lon 0.00000', 'gps advert none']],
+    ['no', '> share', ['set lat 0.00000', 'set lon 0.00000', 'gps advert none']],
+    ['no', 'Unknown command', ['set lat 0.00000', 'set lon 0.00000']],
     ['gps', '> none', ['gps on', 'gps advert share']],
   ])('position %s after %s (SET-56 to SET-59)', (sharePosition = 'pin', gpsAdvert, expected) => {
     const lines = linesOf({ changed: { sharePosition } }, { gpsAdvert });

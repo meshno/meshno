@@ -114,7 +114,7 @@ export const en = {
     } satisfies Record<NameProblem, string>,
     share: 'Share its position with others',
     shareNo: 'No',
-    shareNoAbout: 'Adverts have no position.',
+    shareNoAbout: 'Adverts have no position, or 0, 0 from a board without GPS support.',
     sharePin: 'From the pin',
     sharePinAbout: (at: string) => `Adverts say ${at}.`,
     shareGps: 'From its GPS',

@@ -130,7 +130,7 @@ reply may span several lines, with line feeds alone between them. Other output, 
 |---|---|---|
 | USB-43 | When all lines are sent, the page names the repeater and says it is restarting. It lists every line that was noted or unexpected, and never counts one as unanswered. | O |
 | USB-44 | It then says what to do: see it in a companion on the country's radio settings, install it where it will stay, and tune its timing from there after a day. | O |
-| USB-45 | It says how long an ESP32 board with power saving on listens on USB after it starts: two minutes; with EasySkyMesh 18 five, or ten seconds if it has USB of its own. With 18, both are said. | F `main.cpp:31,212-214`; E `main.cpp:33-37,226-233@PowerSaving-v18` |
+| USB-45 | It says how long an ESP32 board with power saving on listens on USB after it starts: two minutes; with EasySkyMesh 18 or newer five, or ten seconds if it has USB of its own. With those, both are said. | F `main.cpp:31,212-214`; E `main.cpp:33-37,226-233@PowerSaving-v18`; `-v19` the same, `main.cpp:32-34,215-221`, but awake while USB has something pending |
 | USB-46 | Pasting by hand: the page says to send one line at a time and wait for each reply. | F `main.cpp:135-166` |
 
 ## Not proven on hardware

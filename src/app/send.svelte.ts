@@ -1,5 +1,6 @@
 // A run to a new repeater on USB, as the page shows it (chapter 06, UI-53).
 import { sendTexts } from '../text/send';
+import { hasAdvertLoc } from '../domain/firmware';
 import { firstPower, powerQuestion, type PowerQuestion } from '../domain/boards';
 import { blockFor, wishOf, type Choices, type Refusal as BlockRefusal } from '../domain/commands';
 import type { Place } from '../domain/geo';
@@ -290,6 +291,7 @@ export class Sending {
       table: read.table,
       removed: answer.removed,
       gpsAdvert: read.gpsAdvert,
+      hasAdvertLoc: hasAdvertLoc(read.version.release),
       power: answer.power,
       publicKey: read.publicKey,
     });

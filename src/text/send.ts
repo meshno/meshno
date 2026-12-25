@@ -48,6 +48,7 @@ export const sendTexts = {
     name: 'The name is not complete.',
     ownerInfo: 'The owner info is too long.',
     adminPassword: 'The admin password is longer than 15 bytes, or only spaces.',
+    samePassword: 'The admin password and the guest password are the same. Choose another.',
     guestPassword: 'The guest password is longer than 15 bytes, or only spaces.',
     regions: 'The regions are more than a repeater holds, or one is not valid.',
     limits: 'A limit is out of range.',
@@ -123,7 +124,7 @@ export const sendTexts = {
   },
   causes: [
     'It does not run repeater firmware.',
-    'It is still starting, or asleep: press its reset button and connect at once. EasySkyMesh 18 may sleep ten seconds after it starts.',
+    'It is still starting, or asleep: press its reset button and connect at once. EasySkyMesh 18 or newer may sleep ten seconds after it starts.',
     'Another tab or program uses the port.',
     'It is the wrong port, or a cable that only charges.',
   ],
@@ -174,7 +175,7 @@ export const sendTexts = {
   listens:
     'With power saving on, an ESP32 board listens on USB for two minutes after it starts. Press reset to reach it again.',
   listens18:
-    'With power saving on, an ESP32 board listens on USB for two minutes after it starts on MeshCore. On EasySkyMesh 18 it listens for five minutes, or ten seconds if the board has USB of its own. Press reset to reach it again.',
+    'With power saving on, an ESP32 board listens on USB for two minutes after it starts on MeshCore. On EasySkyMesh 18 or newer it listens for five minutes, or ten seconds if the board has USB of its own. Press reset to reach it again.',
   companion: 'Set up your companion for this area',
   companionAbout: 'The radio paired to your phone, and the local channels.',
   another: 'Set up another repeater',

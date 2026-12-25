@@ -134,6 +134,24 @@ describe('the block', () => {
     expect(lines.filter((one) => /^set l(at|on) |^gps /.test(one))).toEqual(expected);
   });
 
+  it.each<[Changed['sharePosition'], string | null, string[]]>([
+    ['pin', null, ['set advert.loc prefs']],
+    ['pin', '> prefs', []],
+    ['pin', 'Unknown command', ['set advert.loc prefs']],
+    ['no', 'Unknown command', ['set advert.loc none']],
+    ['no', '> none', []],
+    ['gps', '> none', ['gps on', 'gps advert share']],
+  ])('from 1.19, position %s after %s (SET-58)', (sharePosition = 'pin', gpsAdvert, expected) => {
+    const lines = linesOf({ changed: { sharePosition } }, { gpsAdvert, hasAdvertLoc: true });
+    expect(lines.filter((one) => /^gps |advert\.loc/.test(one))).toEqual(expected);
+  });
+
+  it('refuses one password for both, but not on a running repeater (SET-55, MESH-102)', () => {
+    const choices = { changed: { guestPassword: 'both' }, adminPassword: 'both ' };
+    expect(refusals(choices)).toEqual(['samePassword']);
+    expect(linesOf(choices, { keepsPosition: true })).toContain('password both');
+  });
+
   it('a running repeater is never given 0, 0 (MESH-87)', () => {
     const lines = linesOf(
       { changed: { sharePosition: 'no' } },

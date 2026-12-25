@@ -246,7 +246,7 @@ const GETS: Record<string, string> = {
 
 /**
  * A repeater on USB, as the serial loop of `examples/simple_repeater/main.cpp:125-163` and the
- * replies of `src/helpers/CommonCLI.cpp` at `repeater-v1.18.0`. Unproven: made from the source.
+ * replies of `src/helpers/CommonCLI.cpp` at `repeater-v1.18.0`, and what 1.19.0 changed in them. Unproven: made from the source.
  */
 export class SimulatedRepeater {
   readonly table = new SimulatedTable();
@@ -320,6 +320,7 @@ export class SimulatedRepeater {
     const replies = this.#options.replies ?? {};
     if (command in replies) return replies[command] ?? null;
     const [verb = '', rest = ''] = command.split(/ (.*)/);
+    const is119 = /^v1\.19\./.test(this.#options.version ?? '');
     if (verb === 'gps' && this.#options.hasGps === false) return 'Unknown command';
     if (command === 'ver') return this.#options.version ?? 'v1.18.0 (Build: 15 Oct 2026)';
     if (command === 'get role') return `> ${this.#options.role ?? 'repeater'}`;
@@ -327,7 +328,7 @@ export class SimulatedRepeater {
     if (command === 'get tx') return `> ${String(this.tx)}`;
     if (command === 'get public.key') return `> ${'ab'.repeat(32)}`;
     if (command === 'gps advert') return `> ${this.gpsAdvert}`;
-    if (command === 'gps on') return 'gps toggle not found';
+    if (command === 'gps on') return is119 ? 'Error, gps toggle not found' : 'gps toggle not found';
     if (command === 'powersaving') return this.powerSaving ? 'on' : 'off';
     if (command === 'powersaving off') {
       this.powerSaving = false;
@@ -345,6 +346,11 @@ export class SimulatedRepeater {
     // Over the mesh the companion's time comes with it; here the computer's clock is ahead.
     if (command === 'clock sync') return 'OK - clock set: 10:00 - 26/11/2026 UTC';
     if (verb === 'region') return this.table.command(command);
+    // `CommonCLI.cpp:270-280,496-502@repeater-v1.19.0`.
+    const guest = this.settings.get('guest.password') ?? '';
+    if (is119 && verb === 'password' && rest === guest) {
+      return 'Error, must differ from guest and ro passwords';
+    }
     if (verb === 'password') return `password now: ${rest.slice(0, 15)}`;
     if (verb === 'time') {
       const seconds = Number(rest);
@@ -354,7 +360,11 @@ export class SimulatedRepeater {
     }
     if (command.startsWith('gps advert ')) {
       this.gpsAdvert = rest.slice(7);
-      return 'ok';
+      return is119 ? 'OK' : 'ok';
+    }
+    if (is119 && command.startsWith('set advert.loc ')) {
+      this.gpsAdvert = rest.slice(11);
+      return 'OK';
     }
     if (verb === 'get') {
       const value = this.settings.get(rest) ?? GETS[rest];

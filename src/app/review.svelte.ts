@@ -5,7 +5,7 @@ import { COMMAND_BYTES } from '../domain/companion';
 import { isUnanswered } from '../domain/console';
 import { trimSpaces } from '../domain/settings';
 import { linesFor, wishOf, type Known } from '../domain/commands';
-import { isAtLeast, type Release } from '../domain/firmware';
+import { hasAdvertLoc, isAtLeast, type Release } from '../domain/firmware';
 import { partOf } from '../domain/names';
 import { afterSave, NO_NAMES, tickedNames, type Removable } from '../domain/plan';
 import {
@@ -130,6 +130,7 @@ class Reviewing {
       table: this.table,
       removed: this.removed,
       gpsAdvert: this.values.get('gps advert') ?? null,
+      hasAdvertLoc: hasAdvertLoc(this.release),
       power: this.power,
       publicKey: contact.key,
       keepsPosition: true,
@@ -141,7 +142,7 @@ class Reviewing {
     // MESH-87: a position goes only where the user moved the place; the stored one is not read.
     const lines = this.isMoved
       ? made.lines
-      : made.lines.filter((line) => !/^(set lat |set lon |gps )/.test(line));
+      : made.lines.filter((line) => !/^(set lat |set lon |set advert\.loc |gps )/.test(line));
     return review({
       lines,
       refused: made.refused,
@@ -567,6 +568,7 @@ class Reviewing {
     if (set) {
       const [, name = '', value = ''] = set;
       if (name === 'name') remote.rename(value);
+      else if (name === 'advert.loc') this.#set('gps advert', `> ${value}`);
       else this.#set(`get ${name}`, `> ${value}`);
     } else if (line.startsWith('password ')) this.#newPassword(trimSpaces(line.slice(9)));
     else if (line.startsWith('powersaving ')) this.#set('powersaving', line.slice(12));

@@ -45,6 +45,8 @@ export interface Known {
   removed: ReadonlySet<string>;
   /** The answer to `gps advert`; null where it was not answered. */
   gpsAdvert: string | null;
+  /** It has `set advert.loc`, on boards without GPS too: MeshCore 1.19 or newer (SET-58). */
+  hasAdvertLoc?: boolean;
   /** The power settled with the board read, or null (CMD-07). */
   power: number | null;
   publicKey: string | null;
@@ -63,7 +65,15 @@ export const NOT_READ: Known = {
 
 /** Why there is no block: settings by name, and these. */
 export type Refusal =
-  'place' | 'name' | 'ownerInfo' | 'adminPassword' | 'regions' | 'limits' | 'line' | keyof Settings;
+  | 'place'
+  | 'name'
+  | 'ownerInfo'
+  | 'adminPassword'
+  | 'samePassword'
+  | 'regions'
+  | 'limits'
+  | 'line'
+  | keyof Settings;
 
 const OWNER_BYTES = 119;
 
@@ -83,7 +93,14 @@ export function blockFor(
 }
 
 /** Refusals that leave no line to be made. */
-const ALONE: readonly Refusal[] = ['name', 'ownerInfo', 'adminPassword', 'regions', 'line'];
+const ALONE: readonly Refusal[] = [
+  'name',
+  'ownerInfo',
+  'adminPassword',
+  'samePassword',
+  'regions',
+  'line',
+];
 
 /**
  * The lines in the order of CMD-01, with what is wrong. A wrong name, owner info, password or
@@ -105,6 +122,10 @@ export function linesFor(
   const refused = [
     ...refusalsOf(place, site, settings, choices, regions, known.power),
     ...(name.problems.length > 0 ? (['name'] as const) : []),
+    // The guest password of a running repeater is not touched (MESH-102).
+    ...(!known.keepsPosition && isSamePassword(settings, choices)
+      ? (['samePassword'] as const)
+      : []),
   ];
   if (refused.some((refusal) => !ALONE.includes(refusal))) return { lines: [], refused };
   const plan = refused.includes('regions')
@@ -123,15 +144,13 @@ export function linesFor(
     ...radioLines(settings, known),
     ...routingLines(settings, known),
     ...unless('name', [`set name ${name.name}`]),
-    ...positionLines(
-      settings.sharePosition.value,
-      place,
-      known.gpsAdvert,
-      known.keepsPosition === true,
-    ),
+    ...positionLines(settings.sharePosition.value, place, known),
     ...line('set guest.password', trimSpaces(settings.guestPassword.value ?? '')),
     ...unless('ownerInfo', line('set owner.info', trimSpaces(choices.ownerInfo))),
-    ...unless('adminPassword', line('password', trimSpaces(choices.adminPassword))),
+    ...unless(
+      'adminPassword',
+      unless('samePassword', line('password', trimSpaces(choices.adminPassword))),
+    ),
     ...regionPlan.before,
     ...unscopedLine(settings),
     ...regionPlan.after,
@@ -210,6 +229,12 @@ function refusalsOf(
   return [...names.filter(isWrong), ...refusals.filter(([, is]) => is).map(([refusal]) => refusal)];
 }
 
+/** From 1.19 a repeater refuses it, and before, a guest would be an admin (SET-55). */
+function isSamePassword({ guestPassword }: ResolvedSettings, { adminPassword }: Choices): boolean {
+  const admin = trimSpaces(adminPassword);
+  return admin !== '' && admin === trimSpaces(guestPassword.value ?? '');
+}
+
 /** SET-10 to SET-15, with SET-28. */
 function radioLines(settings: ResolvedSettings, { power }: Known): string[] {
   const { frequency, bandwidth, spreadingFactor, codingRate } = settings;
@@ -255,20 +280,20 @@ function unscopedLine({ unscoped, unscopedHops }: ResolvedSettings): string[] {
 function positionLines(
   share: Settings['sharePosition'],
   { lat, lon }: Place,
-  gpsAdvert: string | null,
-  keeps: boolean,
+  { gpsAdvert, hasAdvertLoc = false, keepsPosition = false }: Known,
 ): string[] {
   if (share === 'gps') return ['gps on', 'gps advert share'];
   // A running repeater that shares nothing keeps its stored position, not zeroed (MESH-87).
-  if (keeps && share === 'no') return [];
+  if (keepsPosition && share === 'no') return [];
   const [north, east] = share === 'pin' ? [lat, lon] : [0, 0];
-  // The stored position is shared, or none. A board without GPS commands knows neither.
+  // The stored position is shared, or none. Before 1.19 a board without GPS commands knows neither.
   const policy = share === 'pin' ? 'prefs' : 'none';
-  const isSet = gpsAdvert === `> ${policy}` || gpsAdvert?.startsWith('Unknown command');
+  const isSet =
+    gpsAdvert === `> ${policy}` || (!hasAdvertLoc && gpsAdvert?.startsWith('Unknown command'));
   return [
     `set lat ${degrees(north)}`,
     `set lon ${degrees(east)}`,
-    ...(isSet ? [] : [`gps advert ${policy}`]),
+    ...(isSet ? [] : [`${hasAdvertLoc ? 'set advert.loc' : 'gps advert'} ${policy}`]),
   ];
 }
 

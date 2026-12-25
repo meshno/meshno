@@ -3,7 +3,7 @@
   import { sendTexts } from '../text/send';
   import { plan, texts } from '../app/plan.svelte';
   import { logText, sending, shownCommand, shownReply } from '../app/send.svelte';
-  import { isAtLeast, NEWEST } from '../domain/firmware';
+  import { isAtLeast } from '../domain/firmware';
   import { afterSave } from '../domain/plan';
   import { existing } from '../text/mesh';
   import Foot from './Foot.svelte';
@@ -30,11 +30,11 @@
   );
 
   const outcome = $derived(sending.outcome);
-  /** USB-45: with EasySkyMesh 18, its times are said too. */
-  const isEasySkyMesh18 = $derived.by(() => {
+  /** USB-45: with EasySkyMesh 18 or newer, its times are said too. */
+  const isFromEasySkyMesh18 = $derived.by(() => {
     const version = sending.read?.version;
     if (!version?.isEasySkyMesh || typeof version.release === 'string') return false;
-    return isAtLeast(version.release, NEWEST);
+    return isAtLeast(version.release, [1, 18, 0]);
   });
   const sent = $derived(sending.sentFrom < 0 ? [] : sending.log.slice(sending.sentFrom));
   const verdicts = ['done', 'noted', 'unexpected', 'refused'];
@@ -212,7 +212,7 @@
   <!-- How long it listens on USB, said only where power saving was sent on (USB-45). -->
   {#if sending.lines.includes('powersaving on')}
     <h3>{t.goodToKnow}</h3>
-    <p class="muted">{isEasySkyMesh18 ? t.listens18 : t.listens}</p>
+    <p class="muted">{isFromEasySkyMesh18 ? t.listens18 : t.listens}</p>
   {/if}
   <button
     class="wide"

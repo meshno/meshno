@@ -33,7 +33,7 @@ All numbers are dBm, and power is at the chip (SET-12).
 | `Station G2` | 7 | 19 | 19 | 7 → 27, 9 → 30, 15 → 34.5, 19 → 36.5 | F `station_g2/platformio.ini:20-21`, `docs/faq.md:820-824` |
 | `Station G3 ESP32` | 7 | 7 | – | | F `station_g3_esp32/platformio.ini:24`: depends on jumpers, and on `radio.fem.txgain` |
 
-The names and powers are the same at 1.15.0, 1.16.0, 1.17.0 and 1.17.1 where the board is there,
+The names and powers are the same at 1.15.0, 1.16.0, 1.17.0, 1.17.1 and 1.19.0 where the board is there,
 but for the W12, built for 4 before 1.18.0. EasySkyMesh builds the V4, V4 R8, T096 and Tracker V2 for 17
 since `743bb28f` on `PowerSaving-v18`, which says that 17 gives 28.
 
@@ -44,11 +44,26 @@ since `743bb28f` on `PowerSaving-v18`, which says that 17 gives 28.
 | `Ikoka Stick-E22-22dBm (Xiao_nrf52)`, `Ikoka Nano-E22-22dBm (Xiao_nrf52)` | no amplifier | F `ikoka_stick_nrf/platformio.ini:37-41`, `ikoka_nano_nrf/platformio.ini:39-43` |
 | `Seeed Wio Tracker L1` | also the answer of the 1 W one, which has an amplifier that can be switched off; both are built for 22 | F `wio-tracker-l1-1w/WioTrackerL1Board.h:40-42`, `wio-tracker-l1/WioTrackerL1Board.h:33-35` |
 | `Generic ESP32` | E22 modules, with or without an amplifier, and several boards without one; all are built for 22 | F `generic-e22/target.cpp:4`, `generic-e22/variant.h:20-22`, `src/helpers/ESP32Board.h:153` |
-| `Heltec RC52` | EasySkyMesh 18 only. It has a front end, but the source does not say what it adds; built for 22 | E `heltec_rc52/variant.h:81`, `heltec_rc52/platformio.ini:24` |
+| `Heltec RC52` | MeshCore from 1.19.0, EasySkyMesh from 18. It has a front end, but the source does not say what it adds; built for 22 | E `heltec_rc52/variant.h:81`, `heltec_rc52/platformio.ini:24`; F `variants/heltec_rc52/HeltecRC52Board.cpp@repeater-v1.19.0` |
 | `LilyGO T-ETH Elite` | built for 8, and the source does not say why | F `lilygo_teth_elite/platformio.ini:27` |
 | `GAT562 30S Mesh Kit` | the name suggests an amplifier, the source shows none; built for 22 | F `gat562_30s_mesh_kit/platformio.ini:16` |
 
 On these, USB-47 and MESH-104 hold: power above the board's own is never set unasked.
+
+## MeshCore 1.19.0
+
+The rest of `spec/` cites 1.18.0. What 1.19.0 (2026-12-03) changed was read in full where the site
+meets it, on 2026-12-25; it was not run on a radio. F, at `repeater-v1.19.0`:
+
+| what changed | what it means here |
+|---|---|
+| `get advert.loc` and `set advert.loc`, on every board; `gps advert` stays, on boards with GPS (`CommonCLI.cpp:371-404,476-490,706-719`) | SET-58 |
+| An admin, guest or read-only password that is the same as another is refused (`CommonCLI.cpp:270-280,491-512`) | SET-55 |
+| `ro.password`, a login that can read and not change (`simple_repeater/MyMesh.cpp:115-118`) | it answers as a guest does, not as admin; not offered |
+| `gps` commands answer `OK` and `Error, …` (`CommonGpsPrefs.cpp`) | USB-32 takes both |
+| Text that is not valid UTF-8 is dropped, by repeater and companion (`simple_repeater/MyMesh.cpp:837`, `BaseChatMesh.cpp:246-248`) | none: what is sent is valid |
+| A packet scoped to region 0 counts as without a region, for `region denyf *` and `flood.max.unscoped` (`RegionMap.cpp:191`, `RoutingPolicy.h:20`) | none: the site sends no such packet |
+| `RegionMap` commands, timing, preamble and the companion's frames | the same |
 
 ## EasySkyMesh
 
@@ -62,14 +77,15 @@ Read at `github.com/IoTThinks/MeshCore`, branches `PowerSaving-v15` (`88c5c6b5`)
 | 17 | 1.16.0 | E release notes, also from the branch `-v16` |
 | 17.1 | 1.17.1 | E release notes; the branch `-v17` holds that tag |
 | 18 | 1.18.0 | E release notes; the branch holds that tag |
+| 19 | 1.19.0 | E release notes; the branch `-v19` (`69b19027`, read 2026-12-25) holds that tag |
 
 | ID | requirement | evidence |
 |---|---|---|
 | FW-06 | The first two numbers of the version pick the row, and a missing second number is 0. The third is ignored. | O; E 17.1.3 to 17.1.7 are all 17.1 |
-| FW-07 | A version before 15 is refused as too old. One after 18 is taken as USB-18 says. One between that is not in the table is refused, as unknown. | O |
+| FW-07 | A version before 15 is refused as too old. One after 19 is taken as USB-18 says. One between that is not in the table is refused, as unknown. | O |
 
 - `board` answers the same names as MeshCore, and the powers are the same, but for the 17 named above.
-- `RegionMap.cpp` is the same as in the MeshCore release in every branch, and `RoutingPolicy.h` in `-v17` and `-v18`.
+- `RegionMap.cpp` is the same as in the MeshCore release in every branch, and `RoutingPolicy.h` in `-v17` to `-v19`.
 - Power saving is on in a new installation from branch `-v17`. In `-v18` an ESP32 with USB of its own
   sleeps 10 s after power-up, and others after 5 minutes, where MeshCore waits two (`main.cpp:31-37`). It sleeps
   for a second at a time, not 30, and stays awake for 30 s after its user button woke it

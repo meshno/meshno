@@ -179,6 +179,29 @@ describe('refused before anything is changed', () => {
     expect(unknown.outcome).toMatchObject({ end: 'refused', why: 'unknown' });
   });
 
+  it('1.19 without GPS is taken, and its position sent as `set advert.loc` (SET-58)', async () => {
+    const { outcome, read } = await runOn({
+      repeater: { version: 'v1.19.0 (Build: 3 Dec 2026)', hasGps: false },
+      run: { decide: () => Promise.resolve(['set advert.loc prefs', 'powersaving on', 'reboot']) },
+    });
+    expect(read).toEqual([]);
+    expect(outcome.log).toContainEqual(
+      expect.objectContaining({ command: 'set advert.loc prefs', state: 'done' }),
+    );
+  });
+
+  it('1.19 refuses an admin password that is the guest one (SET-55)', async () => {
+    const { outcome } = await runOn({
+      repeater: { version: 'v1.19.0 (Build: 3 Dec 2026)' },
+      run: {
+        decide: () =>
+          Promise.resolve(['set guest.password a', 'password a', 'powersaving on', 'reboot']),
+      },
+    });
+    expect(outcome.end).not.toBe('sent');
+    expect(outcome.log.at(-1)).toMatchObject({ command: 'password a', state: 'refused' });
+  });
+
   it('EasySkyMesh on 1.17.1 is taken', async () => {
     const { outcome, read } = await runOn({
       repeater: { version: 'PowerSaving17.1.6 (Build: 7 Oct 2026)' },

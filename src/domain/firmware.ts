@@ -4,7 +4,7 @@
 export type Release = readonly [number, number, number];
 
 /** The newest MeshCore release known (USB-18). */
-export const NEWEST: Release = [1, 18, 0];
+export const NEWEST: Release = [1, 19, 0];
 
 /** EasySkyMesh's first two numbers, and the MeshCore release each is built on (FW-06). */
 const EASY_SKY_MESH: [number, number, Release][] = [
@@ -14,6 +14,7 @@ const EASY_SKY_MESH: [number, number, Release][] = [
   [17, 0, [1, 16, 0]],
   [17, 1, [1, 17, 1]],
   [18, 0, [1, 18, 0]],
+  [19, 0, [1, 19, 0]],
 ];
 
 export interface Version {
@@ -42,7 +43,7 @@ export function readVersion(reply: string): Version | null {
   const row = EASY_SKY_MESH.find(([major, minor]) => major === numbers[0] && minor === numbers[1]);
   const release =
     row?.[2] ??
-    (!isAtLeast(numbers, [15, 0, 0]) ? 'old' : isAtLeast(numbers, [18, 0, 0]) ? NEWEST : 'unknown');
+    (!isAtLeast(numbers, [15, 0, 0]) ? 'old' : isAtLeast(numbers, [19, 0, 0]) ? NEWEST : 'unknown');
   return { shown: easy[0], isEasySkyMesh: true, release };
 }
 
@@ -53,3 +54,7 @@ export function isAtLeast(release: Release, than: Release): boolean {
   }
   return true;
 }
+
+/** `set advert.loc` came in 1.19 (SET-58). */
+export const hasAdvertLoc = (release: Version['release']): boolean =>
+  typeof release !== 'string' && isAtLeast(release, [1, 19, 0]);

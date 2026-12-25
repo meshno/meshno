@@ -95,8 +95,8 @@ mkdir -p .reference/meshguide && curl -fsSL https://github.com/twinoak/meshguide
 
 ## Radios
 
-What talks to radios is written from the firmware's source, `repeater-v1.18.0`, and tested on a
-simulation of it. To have it at hand, git-ignored:
+What talks to radios is written from the firmware's source, `repeater-v1.18.0`, checked against what
+1.19.0 changed (`spec/14-firmware.md`), and tested on a simulation of it. To have it at hand, git-ignored:
 `git clone -b repeater-v1.18.0 https://github.com/meshcore-dev/MeshCore.git .firmware`
 
 It has also run on a bench of two radios (Heltec V4 and V3) from Chromium: a new repeater set up over

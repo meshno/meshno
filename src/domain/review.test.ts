@@ -237,6 +237,14 @@ describe('the review', () => {
     expect(row(moved, 'position')).toMatchObject({ differs: true, ticked: true });
   });
 
+  it('shares the position with `set advert.loc` from 1.19 (SET-58)', () => {
+    const { lines } = row(
+      reviewOf({ release: [1, 19, 0], known: { gpsAdvert: null, hasAdvertLoc: true } }),
+      'position',
+    );
+    expect(lines).toEqual(['set lat 60.39750', 'set lon 5.32450', 'set advert.loc prefs']);
+  });
+
   it('never ticks the name, and blocks it alone when it is wrong (MESH-88, MESH-98)', () => {
     const renamed = reviewOf({ choose: { part: 'Ulriken' } });
     expect(row(renamed, 'name')).toMatchObject({ differs: true, ticked: false });

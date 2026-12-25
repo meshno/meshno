@@ -157,6 +157,7 @@ const LINES: [start: string, row: RowId, read: string | null, setting: keyof Cha
   ['set lat ', 'position', 'get lat', null],
   ['set lon ', 'position', 'get lon', null],
   ['gps ', 'position', null, null],
+  ['set advert.loc ', 'position', null, null],
   ['set owner.info ', 'ownerInfo', 'get owner.info', null],
   ['password ', 'adminPassword', null, null],
   ['set txdelay ', 'timing', 'get txdelay', null],
@@ -291,7 +292,7 @@ function sends(
       const reply = input.values.get(one.startsWith('set lat ') ? 'get lat' : 'get lon');
       return !reply?.startsWith('> ') || !isSame(one, reply, one.slice(0, 8));
     });
-    return start === 'gps ' || line.startsWith('set l') ? differs : false;
+    return differs;
   }
   const isSet = setting !== null && setting in input.changed;
   const isSuggested = SUGGESTED.includes(row) && !OWN.includes(start);

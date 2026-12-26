@@ -1,6 +1,7 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { atlas } from '../app/atlas.svelte';
-  import { loader, plan, say, sayPlace, texts } from '../app/plan.svelte';
+  import { loader, plan, say, sayPlace, texts, type Task } from '../app/plan.svelte';
   import type { Level, Zone } from '../domain/country';
   import type { Box, Place } from '../domain/geo';
   import { levelShown, type Region } from '../domain/regions';
@@ -14,7 +15,7 @@
     country: string;
     /** The pin is in another country. */
     oncountry: (id: string) => void;
-    onstart: (place: Place) => void;
+    onstart: (place: Place, task?: Task) => void;
   }
   const { country: id, oncountry, onstart }: Props = $props();
   const t = pageTexts.countriesPage.regions;
@@ -29,11 +30,13 @@
   let hasFailed = $state(false);
   $effect(() => {
     hasFailed = false;
+    const isLinked = untrack(() => atlas.wanted !== null);
     atlas
       .load(id)
       .then(() => {
         // Where the user's own repeater is, if it is here.
-        if (!atlas.pin && plan.place && plan.location?.country.file.id === id) pin(plan.place);
+        if (!isLinked && !atlas.pin && plan.place && plan.location?.country.file.id === id)
+          pin(plan.place);
       })
       .catch(failed);
   });
@@ -85,6 +88,15 @@
       .sort((a, b) => a.title.localeCompare(b.title, country?.file.languages[0]));
   });
 
+  /** To the region alone, with nothing of a plan (LINK-10). */
+  const link = $derived(
+    region ? plan.urlOf('countries', { country: id, region: region.name }).replace(/#.*/, '') : '',
+  );
+  /** What every repeater in the country carries beside those with ground. */
+  const always = $derived(
+    country ? [country.file.tag, ...country.file.always.map((one) => one.region)].join(', ') : '',
+  );
+
   const zone = $derived(region?.zone && 'groups' in region.zone ? region.zone : null);
   const within = $derived(zone ? atlas.regionsOf(zone.groups) : []);
   const contains = $derived(zone ? atlas.regionsOf(zone.members) : []);
@@ -130,10 +142,10 @@
   });
 
   let copied = $state<string | null>(null);
-  async function copy(name: string): Promise<void> {
+  async function copy(text: string): Promise<void> {
     try {
-      await navigator.clipboard.writeText(name);
-      copied = name;
+      await navigator.clipboard.writeText(text);
+      copied = text;
     } catch {
       copied = null;
     }
@@ -221,6 +233,83 @@
 {:else if !country || !level}
   {@render asking()}
   <p class="muted" role="status">{t.loading}</p>
+{:else if region}
+  <button
+    class="link all"
+    onclick={() => {
+      atlas.chosen = null;
+    }}
+  >
+    {t.all}
+  </button>
+  {#key region.name}
+    <h2
+      tabindex="-1"
+      {@attach (heading: HTMLElement) => {
+        heading.focus();
+      }}
+    >
+      {titleOf(region)}
+    </h2>
+  {/key}
+  <p class="name">
+    <code>{region.name}</code>
+    <button class="small" onclick={() => void copy(region.name)}>
+      {copied === region.name ? t.copied : t.copy}
+    </button>
+    <button class="small" onclick={() => void copy(link)}>
+      {copied === link ? t.copied : t.copyLink}
+    </button>
+  </p>
+  <p>
+    {t.is(say(country.file.names), labelOf(level))}
+    {level.about ? say(level.about) : ''}
+  </p>
+  <p>{t.scoped(region.name)}</p>
+  <p>
+    {t.system(say(country.file.names), always)}
+    <button
+      class="link"
+      onclick={() => {
+        plan.openPage('why');
+      }}
+    >
+      {pageTexts.why}
+    </button>
+  </p>
+  {#if atlas.middle}
+    {@const middle = atlas.middle}
+    <h3>{t.setUp}</h3>
+    <p>{t.setUpAbout}</p>
+    <div class="tasks">
+      <button
+        class="filled"
+        onclick={() => {
+          onstart(middle);
+        }}
+      >
+        {t.start}
+      </button>
+      <button
+        onclick={() => {
+          onstart(middle, 'companion');
+        }}
+      >
+        {t.companion}
+      </button>
+    </div>
+  {/if}
+  <h3>{t.who}</h3>
+  <p>{rules.join(' ')}</p>
+  {#if within.length > 0}
+    <h3>{t.within}</h3>
+    {@render links(within)}
+  {/if}
+  {#if contains.length > 0}
+    <h3>{t.contains(contains.length)}</h3>
+    {@render links(contains)}
+  {/if}
+  {@render asking()}
 {:else}
   {@render asking()}
   <h2>{t.every(say(country.file.names))}</h2>
@@ -238,72 +327,32 @@
       </button>
     {/each}
   </div>
-  {#if region}
-    <button
-      class="link all"
-      onclick={() => {
-        atlas.chosen = null;
-      }}
-    >
-      {t.all}
-    </button>
-    {#key region.name}
-      <h2
-        tabindex="-1"
-        {@attach (heading: HTMLElement) => {
-          heading.focus();
-        }}
-      >
-        {titleOf(region)}
-      </h2>
-    {/key}
-    <p class="name">
-      <code>{region.name}</code>
-      <button class="small" onclick={() => void copy(region.name)}>
-        {copied === region.name ? t.copied : t.copy}
-      </button>
-    </p>
-    <h3>{t.who}</h3>
-    <p>{rules.join(' ')}</p>
-    {#if within.length > 0}
-      <h3>{t.within}</h3>
-      {@render links(within)}
-    {/if}
-    {#if contains.length > 0}
-      <h3>{t.contains(contains.length)}</h3>
-      {@render links(contains)}
-    {/if}
-  {:else}
-    <p>{level.about ? say(level.about) : ''} {rules.join(' ')}</p>
-    <p class="muted">
-      {t.always(
-        say(country.file.names),
-        [country.file.tag, ...country.file.always.map((one) => one.region)].join(', '),
-      )}
-    </p>
-    <input
-      type="search"
-      placeholder={t.search(atlas.regions.length)}
-      aria-label={t.search(atlas.regions.length)}
-      bind:value={sought}
-    />
-    <ul>
-      {#each found as { name, title } (name)}
-        <li>
-          <button
-            class="quiet row"
-            onclick={() => {
-              atlas.chosen = name;
-            }}
-          >
-            <span>{title}</span>{#if title !== name}<code>{name}</code>{/if}
-          </button>
-        </li>
-      {:else}
-        <li class="muted">{t.none}</li>
-      {/each}
-    </ul>
-  {/if}
+  <p>{level.about ? say(level.about) : ''} {rules.join(' ')}</p>
+  <p class="muted">
+    {t.always(say(country.file.names), always)}
+  </p>
+  <input
+    type="search"
+    placeholder={t.search(atlas.regions.length)}
+    aria-label={t.search(atlas.regions.length)}
+    bind:value={sought}
+  />
+  <ul>
+    {#each found as { name, title } (name)}
+      <li>
+        <button
+          class="quiet row"
+          onclick={() => {
+            atlas.chosen = name;
+          }}
+        >
+          <span>{title}</span>{#if title !== name}<code>{name}</code>{/if}
+        </button>
+      </li>
+    {:else}
+      <li class="muted">{t.none}</li>
+    {/each}
+  </ul>
 {/if}
 
 <style>
@@ -328,15 +377,21 @@
     margin: 14px 0 6px;
     font-size: 1.25rem;
   }
+  /* It is read from here, with the way back over it; it is nothing to press. */
+  h2[tabindex] {
+    scroll-margin-top: 48px;
+    outline: none;
+  }
   h3 {
     margin: 14px 0 4px;
     font-size: 0.875rem;
   }
   .name {
     display: flex;
+    flex-wrap: wrap;
     gap: 10px;
     align-items: center;
-    margin: 4px 0 0;
+    margin: 4px 0 12px;
   }
   input {
     width: 100%;
@@ -380,6 +435,11 @@
     fill: none;
     stroke: var(--accent);
     stroke-width: 2;
+  }
+  .tasks {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 14px;
   }
   .start {
     width: 100%;

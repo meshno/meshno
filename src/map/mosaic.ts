@@ -9,7 +9,7 @@ import {
   type Zone,
 } from '../domain/country';
 import { holds, kmToPoint, type Box, type Place, type Position } from '../domain/geo';
-import { kmToZone, type Region, type Site } from '../domain/regions';
+import { kmToZone, regionsAt, type Region, type Site } from '../domain/regions';
 import { boundsOf, shapesOf, withOutline, type Shapes } from './shapes';
 
 /** How many colours there are: enough for no two neighbours to have the same. */
@@ -119,6 +119,16 @@ function tilesOf(regions: Region[], shapes: Shapes[], colours: number[]): Mosaic
       },
     ];
   });
+}
+
+/** Where its name is, if a repeater there gets it: one abroad may lie outside all countries (UI-101). */
+export function middleOf(region: Region, site: Site): Place | null {
+  const shapes = shapesOf([region], site);
+  const box = boundsOf(shapes);
+  if (!box) return null;
+  const [lon, lat] = region.zone?.point ?? widestIn(shapes.features, box);
+  const given = regionsAt({ lat, lon }, site) ?? [];
+  return given.some(({ name }) => name === region.name) ? { lat, lon } : null;
 }
 
 function coloursOf(

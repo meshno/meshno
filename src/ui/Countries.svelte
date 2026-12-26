@@ -14,8 +14,10 @@
   import { GROUPS, nameOf, sayCountryValue } from './setting-text';
 
   // Countries (UI-92): what each country's file says, in words, for whoever wants to know or correct it.
-  const { onclose, onstart }: { onclose: (task?: Task) => void; onstart: (place: Place) => void } =
-    $props();
+  const {
+    onclose,
+    onstart,
+  }: { onclose: (task?: Task) => void; onstart: (place: Place, task?: Task) => void } = $props();
   const t = pageTexts.countriesPage;
 
   /** Not an id: those are two letters. */
@@ -32,6 +34,7 @@
     });
   });
 
+  atlas.wanted = asked.get('region');
   let chosen = $state(asked.get('country'));
   let isComparing = $state(asked.get('country') === COMPARE);
   /** The country chosen is the pin's. */
@@ -50,10 +53,16 @@
   // What is shown is in the address, to be linked, but not a country known from a place (LINK-10).
   $effect(() => {
     if (!file || plan.page !== 'countries' || address.opening !== null) return;
-    const isPlaces = isPins || (chosen !== file.id && plan.location !== null);
+    // Only one chosen, not what a pin gets.
+    const region = tab === 'regions' && !atlas.pin && (atlas.wanted ?? atlas.region?.name);
+    const isPlaces = !region && (isPins || (chosen !== file.id && plan.location !== null));
     const shown = isComparing
       ? { country: COMPARE }
-      : { ...(!isPlaces && { country: file.id }), ...(tab !== 'regions' && { tab }) };
+      : {
+          ...(!isPlaces && { country: file.id }),
+          ...(tab !== 'regions' && { tab }),
+          ...(region && { region }),
+        };
     history.replaceState(history.state, '', plan.urlOf('countries', shown));
   });
 
@@ -93,6 +102,7 @@
       isComparing = id === COMPARE;
       // A pin holds on to its country.
       atlas.unpin();
+      atlas.wanted = null;
       isPins = false;
       if (!isComparing) chosen = id;
     }}

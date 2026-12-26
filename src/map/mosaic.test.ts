@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { readFiles, siteOf } from '../../tools/site';
 import { holds, kmToPoint, makeArea, type Place, type Position } from '../domain/geo';
 import { regionsAt } from '../domain/regions';
-import { carriedAround, levelsOf, mosaicOf, regionsOfLevel, ringsUnder } from './mosaic';
+import { carriedAround, levelsOf, middleOf, mosaicOf, regionsOfLevel, ringsUnder } from './mosaic';
 import type { Shapes } from './shapes';
 
 const site = siteOf(readFiles());
@@ -100,4 +100,25 @@ it('leaves out a hole, and keeps what lies apart', () => {
   const isIn = (at: Position): boolean =>
     holds(makeArea(rings.map((ring) => [ring])), { lon: at[0], lat: at[1] });
   expect([isIn([1, 1]), isIn([5, 1]), isIn([4.9, 3])]).toEqual([true, true, false]);
+});
+
+it.each(everyLevel)('$name: a repeater in the middle of a region gets it (UI-101)', (one) => {
+  const own = { ...site, countries: [one.country] };
+  const lacking = one.regions.filter((region) => {
+    const [lon, lat] = region.zone?.point ?? [NaN, NaN];
+    // One abroad has none.
+    const isAbroad = region.zone?.point && !holds(one.country.territory, { lat, lon });
+    return !isAbroad && middleOf(region, own) === null;
+  });
+  // Of a postcode on an islet, for one, the middle may be sea.
+  expect(lacking.length).toBeLessThanOrEqual(1);
+});
+
+it('has no two regions of one name in a country, as a link has only that (UI-101)', () => {
+  for (const { file } of site.countries) {
+    const names = everyLevel
+      .filter(({ country }) => country.file.id === file.id)
+      .flatMap(({ regions }) => regions.map(({ name }) => name));
+    expect(new Set(names).size, file.id).toBe(names.length);
+  }
 });

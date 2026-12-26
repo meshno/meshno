@@ -372,7 +372,9 @@
     const at = untrack(() => atlas.pin);
     if (own) {
       const all = [own, ...(rim ? [rim] : []), ...(at ? [boxAt(at)] : [])];
-      map.bringIntoView(union(all), room(), 11);
+      // An airport from so far that the lines to where others are nearer are seen.
+      const { zone } = tile.region;
+      map.bringIntoView(union(all), room(), zone && !('ground' in zone) ? 7.5 : 11);
     } else if (at && !tile) {
       const bounds = untrack(() => {
         const { given, location, pinSite } = atlas;

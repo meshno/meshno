@@ -2,7 +2,7 @@
 import { regionName, type Country, type Zone } from '../domain/country';
 import type { Place } from '../domain/geo';
 import { locate, regionsAt, type Region, type Site } from '../domain/regions';
-import { levelsOf, regionsOfLevel } from '../map/mosaic';
+import { levelsOf, middleOf, regionsOfLevel } from '../map/mosaic';
 import { loader } from './plan.svelte';
 
 class Atlas {
@@ -10,6 +10,8 @@ class Atlas {
   #level = $state<string | null>(null);
   /** By its name: the one that stands out. */
   chosen = $state<string | null>(null);
+  /** What a link asks for, until its country is there (UI-101). */
+  wanted = $state<string | null>(null);
 
   readonly country = $derived<Country | null>(this.site?.countries[0] ?? null);
   readonly levels = $derived(this.country ? levelsOf(this.country) : []);
@@ -20,6 +22,8 @@ class Atlas {
       : [],
   );
   readonly region = $derived(this.regions.find(({ name }) => name === this.chosen) ?? null);
+  /** Where one starts to set up a node for it. */
+  readonly middle = $derived(this.region && this.site && middleOf(this.region, this.site));
 
   /** Where a repeater is thought of, and what was loaded for it. */
   pin = $state.raw<Place | null>(null);
@@ -61,11 +65,21 @@ class Atlas {
 
   async load(id: string): Promise<void> {
     const site = await loader.siteOf([id]);
-    if (this.country?.file.id === id) return;
-    // A pin that went over the border brought its country with it.
-    if (this.location?.country.file.id !== id) this.unpin();
-    this.#level = null;
-    this.site = site;
+    if (this.country?.file.id !== id) {
+      // A pin that went over the border brought its country with it.
+      if (this.location?.country.file.id !== id) this.unpin();
+      this.#level = null;
+      this.site = site;
+    }
+    const { wanted } = this;
+    if (wanted === null) return;
+    this.wanted = null;
+    const level = this.levels.find((one) =>
+      this.country
+        ? regionsOfLevel(this.country, one, site).some(({ name }) => name === wanted)
+        : false,
+    );
+    if (level) this.show(level.id, wanted);
   }
 
   show(level: string, name: string | null = null): void {

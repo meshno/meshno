@@ -352,7 +352,7 @@ export class RegionMap {
       [
         'mosaic-area',
         'fill-opacity',
-        by(0.65, 0.14, ['case', ['==', ['get', 'colour'], -1], 0.18, 0.55]),
+        by(0.4, 0.1, ['case', ['==', ['get', 'colour'], -1], 0.18, 0.55]),
       ],
       ['mosaic-line', 'line-opacity', by(1, 0.35, 0.7)],
       ['mosaic-line', 'line-width', by(2.5, 0.8, 1)],
@@ -375,7 +375,7 @@ export class RegionMap {
       type: 'fill',
       source: 'around',
       filter: ofKind('area'),
-      paint: { 'fill-color': near, 'fill-opacity': 0.24 },
+      paint: { 'fill-color': near, 'fill-opacity': 0.16 },
     });
     add({
       id: 'mosaic-area',

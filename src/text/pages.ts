@@ -156,6 +156,16 @@ export const pageTexts = {
       start: 'New repeater here',
       copy: 'Copy',
       copied: 'Copied',
+      copyLink: 'Copy link',
+      /** One region, for whoever comes by a link to it (UI-101). */
+      is: (country: string, level: string) => `A MeshCore region in ${country} (${level}).`,
+      scoped: (name: string) =>
+        `MeshCore passes text messages from radio to radio, and repeaters carry them further. Only those that have ${name} repeat a message scoped to it. So it reaches this area, and the airtime elsewhere is left free.`,
+      system: (country: string, names: string) =>
+        `It is one part of a shared system. Regions lie inside one another, from the smallest up to all of ${country} and beyond (${names}), and a repeater carries those for where it stands.`,
+      setUp: 'Set up a node here',
+      setUpAbout: 'It begins with a pin in the middle of the region. Move it to where the node is.',
+      companion: 'Companion here',
       who: 'Which repeaters carry it',
       within: 'It is within',
       contains: (count: number) => `It contains ${String(count)}`,

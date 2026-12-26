@@ -96,9 +96,12 @@ class Plan {
   page = $state<Page | null>(null);
 
   /** The address with a page and what it shows, or none, and nothing of the page before (UI-23, UI-92). */
-  urlOf(page: Page | null, shown: { country?: string; tab?: string } = {}): string {
+  urlOf(
+    page: Page | null,
+    shown: { country?: string; tab?: string; region?: string } = {},
+  ): string {
     const url = new URL(location.href);
-    for (const key of ['p', 'country', 'tab']) url.searchParams.delete(key);
+    for (const key of ['p', 'country', 'tab', 'region']) url.searchParams.delete(key);
     for (const [key, value] of Object.entries({ ...(page && { p: page }), ...shown }))
       url.searchParams.set(key, value);
     return url.href;

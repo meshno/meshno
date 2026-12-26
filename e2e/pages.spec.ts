@@ -232,10 +232,7 @@ test(
     await expect.poll(view).not.toBe(whole);
     // Up to what it is within, and down to what that contains.
     await page.getByRole('button', { name: /Trøndelag/ }).click();
-    await expect(levels.getByRole('button', { name: 'fylke' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    await expect(page.getByText(/region in Norway \(fylke\)/)).toBeVisible();
     await expect(page.getByRole('button', { name: /Trondheim no-5001/ })).toBeVisible();
     await page.getByText('Denmark', { exact: true }).first().click();
     await expect(
@@ -384,6 +381,40 @@ test('Countries tells no country of a place, and opens over a plan (UI-92, LINK-
   await page.getByRole('option').getByRole('button').click();
   await expect(page.getByRole('radio', { name: 'Sweden' })).toBeChecked();
   await expect(page).toHaveURL(/\?p=countries$/);
+});
+
+test('a link to a region explains it, and starts a node in its middle (UI-101)', async ({
+  page,
+}) => {
+  await page.goto('/?p=countries&country=no&region=no-oslo');
+  const heading = page.getByRole('heading', { name: 'Oslo', exact: true });
+  await expect(heading).toBeInViewport();
+  await expect(page.getByText(/^A MeshCore region in Norway/)).toBeVisible();
+  await expect(page).toHaveURL(/\?p=countries&country=no&region=no-oslo$/);
+
+  // Another, and none.
+  await page.getByRole('button', { name: '‹ All of them' }).click();
+  await expect(page).toHaveURL(/\?p=countries&country=no$/);
+  await page.getByRole('button', { name: 'fylke', exact: true }).click();
+  await page.getByRole('button', { name: /no-50$/ }).click();
+  await expect(page).toHaveURL(/&country=no&region=no-50$/);
+
+  await page.getByRole('button', { name: 'Companion here' }).click();
+  await expect(page.getByRole('heading', { name: /^Channels for / })).toBeVisible();
+  await expect(async () => {
+    await page.goBack();
+    await expect(page.getByRole('heading', { name: 'Trøndelag', exact: true })).toBeVisible({
+      timeout: 1000,
+    });
+  }).toPass();
+  await page.getByRole('button', { name: 'New repeater here' }).click();
+  await expect(page.getByRole('button', { name: 'Yes, it stands here' })).toBeVisible();
+
+  // One that is not there is as if left out.
+  await page.goto('about:blank');
+  await page.goto('/?p=countries&country=no&region=none');
+  await expect(page.getByRole('heading', { name: 'All regions of Norway' })).toBeVisible();
+  await expect(page).toHaveURL(/\?p=countries&country=no$/);
 });
 
 test('Countries says how repeaters are named, and which channels there are (UI-94)', async ({

@@ -37,12 +37,12 @@
     } else plan.chooseTask(task);
   }
 
-  /** A new repeater where the pin of `Countries` is (UI-93). */
-  async function onstart(place: Place): Promise<void> {
+  /** A node where the pin of `Countries` is, or in the middle of a region (UI-93, UI-101). */
+  async function onstart(place: Place, task: Task = 'repeater'): Promise<void> {
     if (!plan.mayLeave('find')) return;
     closePage();
     plan.clear();
-    plan.task = 'repeater';
+    plan.task = task;
     plan.go('find');
     if (await plan.put(place)) plan.go(plan.firstStep);
   }

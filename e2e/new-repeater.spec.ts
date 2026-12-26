@@ -4,51 +4,60 @@ import { gzipSync } from 'node:zlib';
 import type { Page } from '@playwright/test';
 import { expect, test } from './site';
 
-test('finds a place, names it, shows its regions and gives the commands', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: /New repeater/ }).click();
+test(
+  'finds a place, names it, shows its regions and gives the commands',
+  { tag: '@wide' },
+  async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: /New repeater/ }).click();
 
-  await page.getByRole('combobox').fill('bergen');
-  await page.getByRole('option').first().getByRole('button').click();
-  await expect(page.getByText('Is this where it will stand?')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Bergen, Vestland, Norway' })).toBeVisible();
+    await page.getByRole('combobox').fill('bergen');
+    await page.getByRole('option').first().getByRole('button').click();
+    await expect(page.getByText('Is this where it will stand?')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Bergen, Vestland, Norway' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Yes, it stands here' }).click();
-  await expect(page.getByRole('heading', { name: 'Name the repeater' })).toBeVisible();
+    await page.getByRole('button', { name: 'Yes, it stands here' }).click();
+    await expect(page.getByRole('heading', { name: 'Name the repeater' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Continue to regions' }).click();
-  await expect(page.getByRole('heading', { name: 'Resulting regions it serves' })).toBeVisible();
-  const askoy = page.getByRole('button', { name: /no-4627/ });
-  await askoy.click();
-  await expect(askoy).toHaveAttribute('aria-pressed', 'true');
-  // A press in the map chooses nothing (MAP-31).
-  // Near the top right, beside the card and away from the controls.
-  await page.mouse.click((page.viewportSize()?.width ?? 0) - 60, 100);
-  await expect(askoy).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'Continue to regions' }).click();
+    await expect(page.getByRole('heading', { name: 'Resulting regions it serves' })).toBeVisible();
+    const askoy = page.getByRole('button', { name: /no-4627/ });
+    await askoy.click();
+    await expect(askoy).toHaveAttribute('aria-pressed', 'true');
+    // A press in the map chooses nothing (MAP-31).
+    // Near the top right, beside the card and away from the controls.
+    await page.mouse.click((page.viewportSize()?.width ?? 0) - 60, 100);
+    await expect(askoy).toHaveAttribute('aria-pressed', 'true');
 
-  // Messages without a region: their hop limit is set here too (UI-44, SET-25).
-  await page.getByRole('button', { name: 'Edit' }).first().click();
-  await page.getByLabel('Their hop limit').selectOption('3');
-  await expect(page.getByText('≤ 3')).toBeVisible();
+    // Messages without a region: their hop limit is set here too (UI-44, SET-25).
+    await page.getByRole('button', { name: 'Edit' }).first().click();
+    await page.getByLabel('Their hop limit').selectOption('3');
+    await expect(page.getByText('≤ 3')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Continue to send' }).click();
-  await expect(page.getByRole('heading', { name: 'Send to the node' })).toBeVisible();
-  const shown = (await page.locator('pre').innerText()).split('\n').filter(Boolean);
-  // Comments explain it, with the country's note on its regions, and are not commands (CMD-03).
-  expect(shown).toContain('# regions: landsdel, fylke, kommune and city all scope down from no');
-  const block = shown.filter((line) => !line.startsWith('#'));
-  await expect(page.getByText(`${String(block.length)} commands`)).toBeVisible();
-  expect(block).toContain('set name NO-5014 Skansemyren');
-  expect(block).toContain('set flood.max.unscoped 3');
-  expect(block).toContain(
-    'region def europe eu|europe no no-vest|no no-46 no-4601|no-46 no-4627|no no-bergen|no bgo',
-  );
-  expect(block.slice(-4)).toEqual(['region default no', 'region save', 'powersaving on', 'reboot']);
+    await page.getByRole('button', { name: 'Continue to send' }).click();
+    await expect(page.getByRole('heading', { name: 'Send to the node' })).toBeVisible();
+    const shown = (await page.locator('pre').innerText()).split('\n').filter(Boolean);
+    // Comments explain it, with the country's note on its regions, and are not commands (CMD-03).
+    expect(shown).toContain('# regions: landsdel, fylke, kommune and city all scope down from no');
+    const block = shown.filter((line) => !line.startsWith('#'));
+    await expect(page.getByText(`${String(block.length)} commands`)).toBeVisible();
+    expect(block).toContain('set name NO-5014 Skansemyren');
+    expect(block).toContain('set flood.max.unscoped 3');
+    expect(block).toContain(
+      'region def europe eu|europe no no-vest|no no-46 no-4601|no-46 no-4627|no no-bergen|no bgo',
+    );
+    expect(block.slice(-4)).toEqual([
+      'region default no',
+      'region save',
+      'powersaving on',
+      'reboot',
+    ]);
 
-  // The browser's Back goes a step back (UI-21).
-  await page.goBack();
-  await expect(page.getByRole('heading', { name: 'Resulting regions it serves' })).toBeVisible();
-});
+    // The browser's Back goes a step back (UI-21).
+    await page.goBack();
+    await expect(page.getByRole('heading', { name: 'Resulting regions it serves' })).toBeVisible();
+  },
+);
 
 test('refuses a place outside the countries and a limit out of range', async ({ page }) => {
   await page.goto('/');
@@ -121,42 +130,44 @@ test('opens the fold for a new board on the first visit only (UI-40)', async ({ 
   await expect(fold).not.toHaveAttribute('open');
 });
 
-test('is done by keyboard alone, panels before the map, the focus seen (UI-95)', async ({
-  page,
-}) => {
-  await page.goto('/');
-  await expect(page.getByRole('region', { name: 'Map' })).toBeAttached();
-  const isBefore = await page.evaluate(() => {
-    const [main, map] = [document.querySelector('main'), document.querySelector('.map')];
-    return main && map ? (main.compareDocumentPosition(map) & 4) !== 0 : false;
-  });
-  expect(isBefore).toBe(true);
-  /** Tab until the control is focused, as a user would, and say it was seen there. */
-  const tabTo = async (name: string | RegExp): Promise<void> => {
-    const target = page.getByRole('button', { name });
-    for (let i = 0; i < 40; i++) {
-      await page.keyboard.press('Tab');
-      if (await target.first().evaluate((one) => one === document.activeElement)) break;
-    }
-    await expect(target.first()).toBeFocused();
-    const outline = await target.first().evaluate((one) => getComputedStyle(one).outlineStyle);
-    expect(outline).not.toBe('none');
-  };
-  await tabTo(/New repeater/);
-  await page.keyboard.press('Enter');
-  await page.getByRole('combobox').focus();
-  await page.keyboard.type('bergen');
-  await expect(page.getByRole('option').first()).toBeVisible();
-  await page.keyboard.press('Enter');
-  await expect(page.getByText('Is this where it will stand?')).toBeVisible();
-  await tabTo('Yes, it stands here');
-  await page.keyboard.press('Enter');
-  await tabTo('Continue to regions');
-  await page.keyboard.press('Enter');
-  await tabTo('Continue to send');
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { name: 'Send to the node' })).toBeVisible();
-});
+test(
+  'is done by keyboard alone, panels before the map, the focus seen (UI-95)',
+  { tag: '@wide' },
+  async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('region', { name: 'Map' })).toBeAttached();
+    const isBefore = await page.evaluate(() => {
+      const [main, map] = [document.querySelector('main'), document.querySelector('.map')];
+      return main && map ? (main.compareDocumentPosition(map) & 4) !== 0 : false;
+    });
+    expect(isBefore).toBe(true);
+    /** Tab until the control is focused, as a user would, and say it was seen there. */
+    const tabTo = async (name: string | RegExp): Promise<void> => {
+      const target = page.getByRole('button', { name });
+      for (let i = 0; i < 40; i++) {
+        await page.keyboard.press('Tab');
+        if (await target.first().evaluate((one) => one === document.activeElement)) break;
+      }
+      await expect(target.first()).toBeFocused();
+      const outline = await target.first().evaluate((one) => getComputedStyle(one).outlineStyle);
+      expect(outline).not.toBe('none');
+    };
+    await tabTo(/New repeater/);
+    await page.keyboard.press('Enter');
+    await page.getByRole('combobox').focus();
+    await page.keyboard.type('bergen');
+    await expect(page.getByRole('option').first()).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Is this where it will stand?')).toBeVisible();
+    await tabTo('Yes, it stands here');
+    await page.keyboard.press('Enter');
+    await tabTo('Continue to regions');
+    await page.keyboard.press('Enter');
+    await tabTo('Continue to send');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: 'Send to the node' })).toBeVisible();
+  },
+);
 
 test('cuts nothing off at 320 px, and scrolls sideways only in the commands (UI-98)', async ({
   page,
@@ -201,7 +212,7 @@ test('cuts nothing off at 320 px, and scrolls sideways only in the commands (UI-
   );
 });
 
-test('switches task from any screen, as UI-20 says', async ({ page }) => {
+test('switches task from any screen, as UI-20 says', { tag: '@wide' }, async ({ page }) => {
   // From an existing repeater's connect screen to a companion's search.
   await page.goto('/');
   await page.getByRole('button', { name: /Existing repeater/ }).click();

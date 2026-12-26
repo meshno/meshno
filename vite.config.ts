@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig } from 'vitest/config';
 
@@ -34,21 +34,33 @@ const withoutUnused = {
 };
 
 const PLEX = 'node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin';
-/** The editor of the country files, beside the site as it is in the repository, and its type (UI-99). */
+/** The editor of the country files, as it is in the repository, with its type and, beside it as there, the
+ *  files it reads; the test country stays home (UI-99). */
 const countryEditor = {
   name: 'country-editor',
   apply: 'build' as const,
   generateBundle(this: {
-    emitFile: (file: { type: 'asset'; fileName: string; source: Uint8Array }) => string;
+    emitFile: (file: { type: 'asset'; fileName: string; source: string | Uint8Array }) => string;
   }) {
-    for (const [name, from] of [
-      ['editor.html', 'countries/editor.html'],
-      ['plex-400.woff2', `${PLEX}-400-normal.woff2`],
-      ['plex-600.woff2', `${PLEX}-600-normal.woff2`],
-    ] as const) {
-      const source = readFileSync(new URL(from, import.meta.url));
+    const read = (path: string): Uint8Array => readFileSync(new URL(path, import.meta.url));
+    const emit = (name: string, source: string | Uint8Array): void => {
       this.emitFile({ type: 'asset', fileName: `countries/${name}`, source });
-    }
+    };
+    emit('plex-400.woff2', read(`${PLEX}-400-normal.woff2`));
+    emit('plex-600.woff2', read(`${PLEX}-600-normal.woff2`));
+    const index = (
+      JSON.parse(readFileSync(new URL('countries/index.json', import.meta.url), 'utf8')) as {
+        id: string;
+        lab?: boolean;
+      }[]
+    ).filter(({ lab }) => !lab);
+    emit('index.json', JSON.stringify(index));
+    const files = index.flatMap(({ id }) => [`${id}.json`, `${id}/{areas,zones}*.json`]);
+    const cwd = new URL('countries/', import.meta.url);
+    for (const file of globSync(['editor.html', 'country.schema.json', 'defaults.json', ...files], {
+      cwd,
+    }))
+      emit(file, read(`countries/${file}`));
   },
 };
 

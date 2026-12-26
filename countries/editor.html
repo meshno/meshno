@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src 'self'; connect-src 'self' https://raw.githubusercontent.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src 'self'; connect-src 'self'">
 <meta name="robots" content="noindex">
 <title>Country file editor</title>
 <style>
@@ -93,7 +93,7 @@ figure { margin: 0; min-width: 0; } figcaption { margin-top: 10px; max-width: 72
   <button id="propose" class="main" disabled>Propose</button>
   <input type="file" id="folder" webkitdirectory hidden><input type="file" id="files" accept=".json" multiple hidden>
 </header>
-<main id="main"></main>
+<main id="main"><p class="muted" role="status">Getting the country files…</p></main>
 <script>
 'use strict';
 
@@ -400,19 +400,16 @@ function take(text, name) {
   else if (isObject(v) && typeof v.id === 'string' && 'levels' in v) state.countries.set(v.id, { doc: v, loaded: clone(v), spread: spreadFields(text), name, history: [], future: [], reason: '', lastKey: null });
 }
 const GITHUB = 'https://github.com/meshno/meshno';
-const NEWEST = 'https://raw.githubusercontent.com/meshno/meshno/main/countries/';
-/** Served over http, the files load by themselves: those beside the tool, in a copy of the repository,
- *  else the newest on GitHub, so that a change is made to what is there now. From disk they are opened by hand. */
+/** Served over http, the files beside the editor load by themselves, in the repository and on the site
+ *  alike. From disk they are opened by hand. */
 async function loadServed() {
   if (!location.protocol.startsWith('http')) return [];
-  try { await loadFrom(''); restore(); return []; } catch { /* the site has only the tool */ }
-  try { await loadFrom(NEWEST); restore(); return []; } catch { return ['the files on GitHub. Reload the page to try again.']; }
+  try { await loadBeside(); } catch { return ['the country files. Reload the page to try again.']; }
+  restore();
+  return [];
 }
-async function loadFrom(base) {
-  state.base = base;
-  const get = async path => { const r = await fetch(base + path); if (!r.ok) throw new Error(path); return r.text(); };
-  // the test country is for those who work on the site
-  const index = JSON.parse(await get('index.json')).filter(c => !base || !c.lab);
+async function loadBeside() {
+  const index = JSON.parse(await get('index.json'));
   const names = ['country.schema.json', 'defaults.json', ...index.map(c => `${c.id}.json`)];
   const texts = await Promise.all(names.map(get));
   names.forEach((name, i) => take(texts[i], name));
@@ -420,6 +417,11 @@ async function loadFrom(base) {
   if (search.get('tab') in PARTS) state.part = search.get('tab');
   state.id = state.countries.has(asked) ? asked : index[0].id;
   if (state.id === asked) state.tab = 'edit';
+}
+async function get(path) {
+  const r = await fetch(path);
+  if (!r.ok) throw new Error(path);
+  return r.text();
 }
 
 /** The least a schema asks for, to start a country from. */
@@ -497,7 +499,7 @@ const perKm = y => { const lat = 2 * Math.atan(Math.exp(-y / UNIT * Math.PI / 18
 
 /** The shapes of a country's files, and what was made of them for each level. */
 const shapes = { files: new Map(), drawn: new Map(), level: null, region: null };
-const fileOf = path => { if (!shapes.files.has(path)) shapes.files.set(path, fetch(state.base + path).then(r => { if (!r.ok) throw new Error(path); return r.json(); })); return shapes.files.get(path); };
+const fileOf = path => { if (!shapes.files.has(path)) shapes.files.set(path, get(path).then(JSON.parse)); return shapes.files.get(path); };
 /** A level's regions: those with areas of their own, those made of the areas within them, and points. */
 async function regionsOf(country, level) {
   const zonesFile = await fileOf(`${country}/zones.json`), base = await fileOf(`${country}/areas.json`);
@@ -939,7 +941,7 @@ function draw(refused = []) {
   try { body = tabs[state.tab](); } catch (e) { body = [card('This file cannot be shown here', h('p', { class: 'muted' }, 'Its problems are listed above. Correct them in the JSON itself.'), h('p', { class: 'hint' }, e.message))]; }
   const y = scrollY, note = state.note, was = document.activeElement, held = was?.id ? `#${CSS.escape(was.id)}` : was?.getAttribute('aria-label') ? `[aria-label="${CSS.escape(was.getAttribute('aria-label'))}"]` : null;
   const kept = note && h('section', { class: 'card', role: 'status' }, note.names.length ? h('p', {}, `Your changes from last time are back: ${note.names.join(', ')}.`) : null,
-    note.lost.length ? h('p', {}, `Changed on GitHub since, and left as it is there: ${note.lost.join(', ')}.`) : null, h('button', { class: 'small', type: 'button', onclick: () => { state.note = null; draw(); } }, 'Close'));
+    note.lost.length ? h('p', {}, `Changed in the file since, and left as it is there: ${note.lost.join(', ')}.`) : null, h('button', { class: 'small', type: 'button', onclick: () => { state.note = null; draw(); } }, 'Close'));
   main.replaceChildren(...[top, kept, h('div', { class: 'tabs', role: 'tablist' }, Object.entries(TABS).map(([id, name]) => h('button', { role: 'tab', 'aria-selected': String(state.tab === id), onclick: () => { state.tab = id; draw(); } }, name))), h('div', { id: 'status' }), ...body.filter(Boolean)].filter(Boolean));
   drawStatus();
   // the focus stays where it was, if that is still there

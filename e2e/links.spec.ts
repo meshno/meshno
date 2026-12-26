@@ -5,27 +5,31 @@ const LINK =
   'link=1&task=repeater&name=Skuteviken&floodMax=32&limit.no.kommune=10&at=60.39750,5.32450';
 const hash = (page: { url: () => string }): string => new URL(page.url()).hash.slice(1);
 
-test('opens a link at its place, and the address follows the plan', async ({ page }) => {
-  await page.goto(`/#${LINK}`);
-  await expect(page.getByText('Is this where it will stand?')).toBeVisible();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Bergen');
-  await expect(page.getByText(/The address of this page holds the place/)).toBeVisible();
-  expect(hash(page)).toBe(LINK);
+test(
+  'opens a link at its place, and the address follows the plan',
+  { tag: '@wide' },
+  async ({ page }) => {
+    await page.goto(`/#${LINK}`);
+    await expect(page.getByText('Is this where it will stand?')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Bergen');
+    await expect(page.getByText(/The address of this page holds the place/)).toBeVisible();
+    expect(hash(page)).toBe(LINK);
 
-  await page.getByRole('button', { name: 'Yes, it stands here' }).click();
-  await expect(page.getByLabel('Place, as people nearby call it')).toHaveValue('Skuteviken');
-  await page.getByLabel('Place, as people nearby call it').fill('Nordnes');
-  await expect.poll(() => hash(page)).toContain('name=Nordnes');
+    await page.getByRole('button', { name: 'Yes, it stands here' }).click();
+    await expect(page.getByLabel('Place, as people nearby call it')).toHaveValue('Skuteviken');
+    await page.getByLabel('Place, as people nearby call it').fill('Nordnes');
+    await expect.poll(() => hash(page)).toContain('name=Nordnes');
 
-  // Back to the place: its entry gets the present plan (UI-21).
-  await page.goBack();
-  await expect(page.getByText('Is this where it will stand?')).toBeVisible();
-  expect(hash(page)).toContain('name=Nordnes');
+    // Back to the place: its entry gets the present plan (UI-21).
+    await page.goBack();
+    await expect(page.getByText('Is this where it will stand?')).toBeVisible();
+    expect(hash(page)).toContain('name=Nordnes');
 
-  // The start holds nothing (LINK-14).
-  await page.getByRole('button', { name: /start over/ }).click();
-  await expect.poll(() => hash(page)).toBe('');
-});
+    // The start holds nothing (LINK-14).
+    await page.getByRole('button', { name: /start over/ }).click();
+    await expect.poll(() => hash(page)).toBe('');
+  },
+);
 
 test('opens a companion’s link at its channels, and a link without a place at the search', async ({
   page,

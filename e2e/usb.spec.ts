@@ -55,40 +55,44 @@ async function toSend(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Send to the node' })).toBeVisible();
 }
 
-test('waits for a password, asks about power, sends and says it is set up', async ({ page }) => {
-  const repeater = await plugIn(page, { board: 'Heltec V4 OLED', tx: 22, powerSaving: true });
-  await toSend(page);
-  const connect = page.getByRole('button', { name: 'Connect by USB and send' });
-  await expect(connect).toBeDisabled();
-  await expect(page.getByText('Set an admin password at the top')).toBeVisible();
+test(
+  'waits for a password, asks about power, sends and says it is set up',
+  { tag: '@wide' },
+  async ({ page }) => {
+    const repeater = await plugIn(page, { board: 'Heltec V4 OLED', tx: 22, powerSaving: true });
+    await toSend(page);
+    const connect = page.getByRole('button', { name: 'Connect by USB and send' });
+    await expect(connect).toBeDisabled();
+    await expect(page.getByText('Set an admin password at the top')).toBeVisible();
 
-  await page.getByLabel('Admin password').fill('secret');
-  // Shown as dots, copied as it is (USB-39, USB-40).
-  await expect(page.locator('pre')).toContainText('password ••••••');
-  await expect(page.locator('pre')).not.toContainText('secret');
-  await connect.click();
+    await page.getByLabel('Admin password').fill('secret');
+    // Shown as dots, copied as it is (USB-39, USB-40).
+    await expect(page.locator('pre')).toContainText('password ••••••');
+    await expect(page.locator('pre')).not.toContainText('secret');
+    await connect.click();
 
-  await expect(page.getByRole('heading', { name: 'Before sending' })).toBeVisible();
-  await expect(page.getByText('Firmware: v1.18.0')).toBeVisible();
-  await expect(page.getByLabel('10 dBm at the radio chip')).toBeVisible();
-  await expect(page.getByText('about 22 dBm, 158 mW at the antenna')).toBeVisible();
-  await expect(page.getByText(/^within the country’s limit of \d+ dBm, \d+ mW$/)).toBeVisible();
-  await page.getByRole('button', { name: 'Send with these' }).click();
+    await expect(page.getByRole('heading', { name: 'Before sending' })).toBeVisible();
+    await expect(page.getByText('Firmware: v1.18.0')).toBeVisible();
+    await expect(page.getByLabel('10 dBm at the radio chip')).toBeVisible();
+    await expect(page.getByText('about 22 dBm, 158 mW at the antenna')).toBeVisible();
+    await expect(page.getByText(/^within the country’s limit of \d+ dBm, \d+ mW$/)).toBeVisible();
+    await page.getByRole('button', { name: 'Send with these' }).click();
 
-  await expect(page.getByRole('heading', { name: /is set up$/ })).toBeVisible();
-  // Three numbered steps, two ways on with a line each, and no Back (UI-55).
-  await expect(page.locator('ol.next > li')).toHaveCount(3);
-  await expect(page.getByText('Starts again from the map.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Back', exact: true })).toHaveCount(0);
-  expect(repeater.ran).toContain('set tx 10');
-  expect(repeater.ran).toContain('password secret');
-  expect(repeater.writes.at(-1)).toBe('powersaving on\rreboot\r');
-  expect(repeater.isRestarted).toBe(true);
-  await expect(page.getByText('secret')).toHaveCount(0);
-  // The companion goes on with the same place (UI-55).
-  await page.getByRole('button', { name: 'Set up your companion for this area' }).click();
-  await expect(page.getByRole('heading', { name: /^Channels for / })).toBeVisible();
-});
+    await expect(page.getByRole('heading', { name: /is set up$/ })).toBeVisible();
+    // Three numbered steps, two ways on with a line each, and no Back (UI-55).
+    await expect(page.locator('ol.next > li')).toHaveCount(3);
+    await expect(page.getByText('Starts again from the map.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Back', exact: true })).toHaveCount(0);
+    expect(repeater.ran).toContain('set tx 10');
+    expect(repeater.ran).toContain('password secret');
+    expect(repeater.writes.at(-1)).toBe('powersaving on\rreboot\r');
+    expect(repeater.isRestarted).toBe(true);
+    await expect(page.getByText('secret')).toHaveCount(0);
+    // The companion goes on with the same place (UI-55).
+    await page.getByRole('button', { name: 'Set up your companion for this area' }).click();
+    await expect(page.getByRole('heading', { name: /^Channels for / })).toBeVisible();
+  },
+);
 
 test('says what was refused, and changed nothing (USB-20)', async ({ page }) => {
   const repeater = await plugIn(page, { role: 'room_server' });

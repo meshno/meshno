@@ -71,7 +71,7 @@ async function toPick(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Which repeater?' })).toBeVisible();
 }
 
-test('connects, logs in, reads, and shows what it read', async ({ page }) => {
+test('connects, logs in, reads, and shows what it read', { tag: '@wide' }, async ({ page }) => {
   const companion = await pairWith(page, { name: 'Pocket T1000', millivolts: 3920 });
   companion.repeater.settings.set('lat', '60.3975');
   companion.repeater.settings.set('lon', '5.3245');
@@ -179,42 +179,44 @@ async function toReview(page: Page): Promise<void> {
   await expect(page.getByRole('tab', { name: 'Guided' })).toBeVisible();
 }
 
-test('reviews, sends what is ticked, and says it is updated (MESH-80 to MESH-116, UI-77 to UI-83)', async ({
-  page,
-}) => {
-  // Up 100 hours: the neighbours are not asked first, and the table is read once (TIME-21, TIME-31).
-  const companion = await pairWith(page, { upSeconds: 100 * 3600 });
-  companion.repeater.settings.set('lat', '60.3975');
-  companion.repeater.settings.set('lon', '5.3245');
-  await toReview(page);
-  // UI-77: what differs, ticked as MESH-80 to MESH-87 say; timing among them (TIME-10).
-  // A repeater that shares nothing keeps its stored position: no row offers zero (MESH-87).
-  await expect(page.getByText('6 changes', { exact: true })).toBeVisible();
-  // MESH-87: the position is a row like power: not read until asked, nothing to send.
-  await expect(page.locator('li', { hasText: 'Position' })).toContainText('not read');
-  await expect(page.getByRole('checkbox', { name: 'Position' })).not.toBeChecked();
-  await expect(page.getByRole('checkbox', { name: 'Timing' })).toBeChecked();
-  await expect(page.getByRole('checkbox', { name: 'Routing' })).toBeChecked();
-  // MESH-92: unticking leaves the repeater's own value.
-  await page.getByRole('checkbox', { name: 'Adverts' }).uncheck();
-  // UI-78, TIME-15.
-  await page.getByRole('button', { name: 'Tune and send 5 changes' }).click();
-  // TIME-60: what it found goes straight into the run, with no pause to confirm; 0 neighbours is
-  // the table's first row.
-  await expect(page.locator('[data-outcome]')).toBeVisible();
-  const sent = companion.sent.map((line) => line.replace(/^..\|/, ''));
-  expect(sent).toContain('set path.hash.mode 1');
-  expect(sent).toContain('region save');
-  expect(sent.some((line) => line.startsWith('set flood.advert.interval'))).toBe(false);
-  // TIME-66, MESH-110: the delays in their place, after `clock sync`.
-  const from = sent.indexOf('clock sync');
-  expect(sent.slice(from, from + 4)).toEqual([
-    'clock sync',
-    'set txdelay 1.2',
-    'set direct.txdelay 0.6',
-    'set rxdelay 3',
-  ]);
-});
+test(
+  'reviews, sends what is ticked, and says it is updated (MESH-80 to MESH-116, UI-77 to UI-83)',
+  { tag: '@wide' },
+  async ({ page }) => {
+    // Up 100 hours: the neighbours are not asked first, and the table is read once (TIME-21, TIME-31).
+    const companion = await pairWith(page, { upSeconds: 100 * 3600 });
+    companion.repeater.settings.set('lat', '60.3975');
+    companion.repeater.settings.set('lon', '5.3245');
+    await toReview(page);
+    // UI-77: what differs, ticked as MESH-80 to MESH-87 say; timing among them (TIME-10).
+    // A repeater that shares nothing keeps its stored position: no row offers zero (MESH-87).
+    await expect(page.getByText('6 changes', { exact: true })).toBeVisible();
+    // MESH-87: the position is a row like power: not read until asked, nothing to send.
+    await expect(page.locator('li', { hasText: 'Position' })).toContainText('not read');
+    await expect(page.getByRole('checkbox', { name: 'Position' })).not.toBeChecked();
+    await expect(page.getByRole('checkbox', { name: 'Timing' })).toBeChecked();
+    await expect(page.getByRole('checkbox', { name: 'Routing' })).toBeChecked();
+    // MESH-92: unticking leaves the repeater's own value.
+    await page.getByRole('checkbox', { name: 'Adverts' }).uncheck();
+    // UI-78, TIME-15.
+    await page.getByRole('button', { name: 'Tune and send 5 changes' }).click();
+    // TIME-60: what it found goes straight into the run, with no pause to confirm; 0 neighbours is
+    // the table's first row.
+    await expect(page.locator('[data-outcome]')).toBeVisible();
+    const sent = companion.sent.map((line) => line.replace(/^..\|/, ''));
+    expect(sent).toContain('set path.hash.mode 1');
+    expect(sent).toContain('region save');
+    expect(sent.some((line) => line.startsWith('set flood.advert.interval'))).toBe(false);
+    // TIME-66, MESH-110: the delays in their place, after `clock sync`.
+    const from = sent.indexOf('clock sync');
+    expect(sent.slice(from, from + 4)).toEqual([
+      'clock sync',
+      'set txdelay 1.2',
+      'set direct.txdelay 0.6',
+      'set rxdelay 3',
+    ]);
+  },
+);
 
 test('tunes its timing from the neighbours it hears, in rounds, and goes on (TIME-30 to TIME-62, UI-81)', async ({
   page,
@@ -308,59 +310,61 @@ test('moves between the tabs with the arrows, and the console sends as typed (UI
   await expect(page.getByText('This works only over USB.')).toBeVisible();
 });
 
-test('lines the status line up with the card’s text, and says what a review should (UI-71, UI-77, UI-79)', async ({
-  page,
-}) => {
-  const companion = await pairWith(page, { name: 'Pocket T1000', millivolts: 3920 });
-  companion.repeater.settings.set('lat', '60.3975');
-  companion.repeater.settings.set('lon', '5.3245');
-  await toReview(page);
-  const left = (selector: string) =>
-    page.evaluate(
-      (one) => document.querySelector(one)?.getBoundingClientRect().left ?? -1,
-      selector,
+test(
+  'lines the status line up with the card’s text, and says what a review should (UI-71, UI-77, UI-79)',
+  { tag: '@wide' },
+  async ({ page }) => {
+    const companion = await pairWith(page, { name: 'Pocket T1000', millivolts: 3920 });
+    companion.repeater.settings.set('lat', '60.3975');
+    companion.repeater.settings.set('lon', '5.3245');
+    await toReview(page);
+    const left = (selector: string) =>
+      page.evaluate(
+        (one) => document.querySelector(one)?.getBoundingClientRect().left ?? -1,
+        selector,
+      );
+    const text = await left('h1.name');
+    expect(await left('header ol')).toBe(text);
+    expect(await left('header .line')).toBe(text);
+    // The default region by its name and code, the regions as missing, the owner info unset.
+    const defaults = page.locator('li', { hasText: 'Default region' }).first();
+    await expect(defaults).toContainText('none→Norway (no)');
+    await expect(page.getByText('0 regions')).toHaveCount(0);
+    await expect(page.getByText('9 regions for this spot')).toBeVisible();
+    // Owner info is read when asked (MESH-62, MESH-89), and then says why it is worth setting.
+    const owner = page.locator('li', { hasText: 'Owner info' });
+    await expect(owner).toContainText('not read');
+    await owner.getByRole('button', { name: 'Read' }).click();
+    await expect(owner).toContainText('not set');
+    await expect(
+      page.getByText('Contact / antenna and transmit power / power supply.'),
+    ).toBeVisible();
+    await owner.getByRole('button', { name: 'Done' }).click();
+    await expect(
+      page.getByText('Not set: others who hear it have no way to reach you.'),
+    ).toBeVisible();
+    await expect(page.getByText('Update repeater location')).toBeVisible();
+    await expect(page.getByText('Who it hears')).toHaveCount(0);
+    await expect(page.getByText('Test the path')).toHaveCount(0);
+    await expect(page.getByText('How it fares')).toHaveCount(0);
+    // The regions tab: the airport once, and that all are missing.
+    await page.getByRole('tab', { name: 'Regions' }).click();
+    await expect(page.getByText('All 9 regions for this spot are missing.')).toBeVisible();
+    await expect(page.getByText(/Flesland airport/)).toHaveCount(0);
+    await expect(page.getByText(/Bergen Airport, Flesland/)).toBeVisible();
+    // The console: its prompt is in the log's box.
+    await page.getByRole('tab', { name: 'Console' }).click();
+    const [log, prompt] = await Promise.all([
+      page.getByRole('list', { name: 'History' }).boundingBox(),
+      page.locator('.prompt').boundingBox(),
+    ]);
+    expect(Math.abs((log?.y ?? 0) + (log?.height ?? 0) - (prompt?.y ?? -9))).toBeLessThanOrEqual(1);
+    expect(await page.getByLabel('Command').evaluate((el) => getComputedStyle(el).fontSize)).toBe(
+      '16px',
     );
-  const text = await left('h1.name');
-  expect(await left('header ol')).toBe(text);
-  expect(await left('header .line')).toBe(text);
-  // The default region by its name and code, the regions as missing, the owner info unset.
-  const defaults = page.locator('li', { hasText: 'Default region' }).first();
-  await expect(defaults).toContainText('none→Norway (no)');
-  await expect(page.getByText('0 regions')).toHaveCount(0);
-  await expect(page.getByText('9 regions for this spot')).toBeVisible();
-  // Owner info is read when asked (MESH-62, MESH-89), and then says why it is worth setting.
-  const owner = page.locator('li', { hasText: 'Owner info' });
-  await expect(owner).toContainText('not read');
-  await owner.getByRole('button', { name: 'Read' }).click();
-  await expect(owner).toContainText('not set');
-  await expect(
-    page.getByText('Contact / antenna and transmit power / power supply.'),
-  ).toBeVisible();
-  await owner.getByRole('button', { name: 'Done' }).click();
-  await expect(
-    page.getByText('Not set: others who hear it have no way to reach you.'),
-  ).toBeVisible();
-  await expect(page.getByText('Update repeater location')).toBeVisible();
-  await expect(page.getByText('Who it hears')).toHaveCount(0);
-  await expect(page.getByText('Test the path')).toHaveCount(0);
-  await expect(page.getByText('How it fares')).toHaveCount(0);
-  // The regions tab: the airport once, and that all are missing.
-  await page.getByRole('tab', { name: 'Regions' }).click();
-  await expect(page.getByText('All 9 regions for this spot are missing.')).toBeVisible();
-  await expect(page.getByText(/Flesland airport/)).toHaveCount(0);
-  await expect(page.getByText(/Bergen Airport, Flesland/)).toBeVisible();
-  // The console: its prompt is in the log's box.
-  await page.getByRole('tab', { name: 'Console' }).click();
-  const [log, prompt] = await Promise.all([
-    page.getByRole('list', { name: 'History' }).boundingBox(),
-    page.locator('.prompt').boundingBox(),
-  ]);
-  expect(Math.abs((log?.y ?? 0) + (log?.height ?? 0) - (prompt?.y ?? -9))).toBeLessThanOrEqual(1);
-  expect(await page.getByLabel('Command').evaluate((el) => getComputedStyle(el).fontSize)).toBe(
-    '16px',
-  );
-  await expect(page.getByText('↳ 869.618 MHz · 62.5 kHz · SF8 · coding rate 8')).toBeVisible();
-});
+    await expect(page.getByText('↳ 869.618 MHz · 62.5 kHz · SF8 · coding rate 8')).toBeVisible();
+  },
+);
 
 test('says why sending is slow, and what was answered when done (UI-81, UI-83, MESH-132)', async ({
   page,

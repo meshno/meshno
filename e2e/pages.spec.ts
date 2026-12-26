@@ -4,84 +4,86 @@ import { expect, test } from './site';
 
 const LINK = 'link=1&task=repeater&name=Skuteviken&at=60.39750,5.32450';
 
-/** Past the story of `Why regions`, to its text and the mesh as it runs (UI-90). */
-async function toText(page: import('@playwright/test').Page): Promise<void> {
-  const live = page.getByRole('button', { name: 'See it live' });
-  const on = page.getByRole('button', { name: /^(Skip|Next)$/ });
-  await expect(live.or(on).first()).toBeVisible();
-  while (!(await live.isVisible())) await on.click();
-  await live.click();
-}
+test(
+  'Why regions shows on the map what it says, and gives the view back (UI-90, MAP-99, MAP-100)',
+  { tag: '@wide' },
+  async ({ page, isMobile }) => {
+    await page.goto('/');
+    const view = () =>
+      page.evaluate(() => document.querySelector<HTMLElement>('.map')?.dataset.view);
+    await expect.poll(view).toBeTruthy();
+    await page.waitForTimeout(2500);
+    const before = await view();
+    await page.getByRole('link', { name: 'Why regions' }).click();
+    const bars = page.locator('.bars button');
+    await expect(bars.first()).toBeEnabled({ timeout: 30_000 });
+    // How many repeat it in the end.
+    const count = async (): Promise<number> => {
+      const said = page.locator('.count[aria-busy=false]', { hasText: /repeated it/ });
+      await expect(said).toBeVisible({ timeout: 30_000 });
+      return parseInt(await said.innerText(), 10);
+    };
+    if (isMobile) {
+      // Raised to be read, the sheet goes down for the map.
+      const height = async () => (await page.locator('main').boundingBox())?.height ?? 0;
+      const low = await height();
+      await page
+        .getByRole('heading', { name: 'How far a message reaches' })
+        .scrollIntoViewIfNeeded();
+      await bars.first().click();
+      await expect.poll(height).toBeLessThanOrEqual(low + 1);
+      await expect(bars.first()).toBeInViewport();
+    } else await bars.first().click();
+    await expect(bars.first()).toHaveAttribute('aria-pressed', 'true');
+    const near = await count();
+    await bars.last().click();
+    await expect(page.locator('.count[aria-busy=true]').first()).toBeAttached();
+    expect(await count()).toBeGreaterThan(near * 10);
+    await expect(page.getByText(/It has crossed the border into/)).toBeVisible();
 
-test('plays its story by itself, a line at a time, and can be held (UI-90)', async ({ page }) => {
-  test.slow();
-  await page.goto('/?p=why');
-  const title = page.locator('.caption h1');
-  const line = page.locator('.caption .line');
-  await expect(title).toHaveText('You send a message');
-  await expect(line).toHaveText(/^You are in \S/, { timeout: 30_000 });
-  await expect(page.locator('.map .bubble')).toHaveText('Anyone fishing by the river tonight?');
-  // The map is the page's while it plays.
-  await expect(page.getByRole('button', { name: 'Zoom in' })).toHaveCount(0);
-  await expect(page.getByRole('region', { name: 'Messages' })).toHaveCount(0);
-  await expect(line).toHaveText(/How far will it go/, { timeout: 30_000 });
-  // Held, it stays; then it goes on by itself.
-  await line.click();
-  await expect(page.getByText('Paused. Press anywhere to go on.')).toBeVisible();
-  await page.waitForTimeout(8000);
-  await expect(title).toHaveText('You send a message');
-  await page.keyboard.press(' ');
-  await expect(title).toHaveText('A repeater repeats it', { timeout: 30_000 });
-  // To a scene by its line, and past them all.
-  await page.getByRole('button', { name: /^Go to 5:/ }).click();
-  await expect(title).toHaveText('Scope it to a region');
-  await page.getByRole('button', { name: 'Skip' }).click();
-  const [without = 0, within = 0] = (await page.locator('dd').allInnerTexts()).map(parseFloat);
-  expect(without).toBeGreaterThan(within * 10);
-  await page.getByRole('button', { name: 'Watch again' }).click();
-  await expect(title).toHaveText('You send a message');
-  await page.getByRole('button', { name: 'Skip' }).click();
-  await page.getByRole('button', { name: 'New repeater' }).click();
-  await expect(page.getByRole('combobox')).toBeVisible();
-});
+    await page.getByRole('button', { name: 'Back to the configurator' }).first().click();
+    const rounded = (at?: string) => at?.split(' ').map((one) => Number(one).toFixed(2));
+    await expect.poll(async () => rounded(await view())).toEqual(rounded(before));
+  },
+);
 
-test('with reduced motion the story is a step at a time (UI-90)', async ({ page }) => {
+test('with reduced motion a demo is shown as it ends (MAP-61)', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/?p=why');
-  const title = page.getByRole('heading', { level: 1 });
-  const next = page.getByRole('button', { name: 'Next' });
-  await expect(title).toHaveText('You send a message');
-  await next.click();
-  await next.click();
-  await expect(title).toHaveText('The message floods');
-  await expect(page.locator('.count b')).toHaveText(/^\d{3}$/, { timeout: 30_000 });
-  await page.getByRole('button', { name: 'Previous' }).click();
-  await expect(title).toHaveText('A repeater repeats it');
+  const none = page.locator('.bars button').last();
+  await expect(none).toBeEnabled({ timeout: 30_000 });
+  const count = page.locator('.count[aria-busy=false] b').first();
+  /** How many repeat it when a button is pressed. */
+  const press = async (name: string): Promise<number> => {
+    await page.getByRole('button', { name, exact: true }).click();
+    return Number(await count.innerText());
+  };
+  await none.click();
+  await expect(count).toHaveText(/^\d{3}$/, { timeout: 2000 });
+  expect(await press('With the limit')).toBeLessThan(await press('Without it'));
+  await page.getByRole('button', { name: 'With regions' }).click();
+  await expect(page.getByText(/^It arrived\. /)).toBeVisible();
+  await page.getByRole('button', { name: 'Without regions' }).click();
+  await expect(page.getByText(/^It was lost: /)).toBeVisible();
+  await expect(page.locator('.mesh-pin').filter({ hasText: 'Lost here' })).toHaveCount(1);
 });
 
 test(
-  'opens Why regions over a plan, looks a place up, and goes back to the plan',
+  'opens Why regions over a plan, and goes back to the plan',
   { tag: '@wide' },
   async ({ page }) => {
     await page.goto(`/#${LINK}`);
     await expect(page.getByText('Is this where it will stand?')).toBeVisible();
     await page.getByRole('link', { name: 'Why regions' }).click();
-    await toText(page);
     await expect(page.getByRole('heading', { name: 'Why regions', level: 1 })).toBeVisible();
     expect(new URL(page.url()).search).toBe('?p=why');
     expect(new URL(page.url()).hash).toBe(`#${LINK}`);
 
     // The bars, from Norway's example (ZONE-14), and the limit from its settings.
-    await expect(page.getByText('for a node in Bodø')).toBeVisible();
+    await expect(page.getByText('A message from Trondheim, by the region')).toBeVisible();
     const bars = await page.locator('.bars code').allInnerTexts();
-    expect(bars).toEqual(['no-1804', 'no-18', 'no-nord', 'no', '(none)']);
-    await expect(page.getByRole('heading', { name: '6 repeaters, then stop' })).toBeVisible();
-
-    // The lookup leaves the plan as it is.
-    await page.getByRole('combobox').fill('bodø');
-    await page.getByRole('option').first().getByRole('button').click();
-    await expect(page.getByRole('heading', { name: /The regions for Bodø/ })).toBeVisible();
-    await expect(page.locator('pre.block')).toContainText('no-18 no-1804');
+    expect(bars).toEqual(['no-5001', 'no-50', 'no-midt', 'no', '(none)']);
+    await expect(page.getByRole('heading', { name: '6 hops, then stop' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Back to the configurator' }).first().click();
     await expect(page.getByText('Is this where it will stand?')).toBeVisible();
@@ -115,87 +117,6 @@ test('opens About at its address, with each country and the licences', async ({ 
   await expect(page.getByText(/Copyright \(c\) 2021-2025 David Evans/)).toBeVisible();
   await page.getByRole('button', { name: 'Back to the configurator' }).first().click();
   await expect(page.getByRole('button', { name: /Existing repeater/ })).toBeVisible();
-});
-
-test(
-  'Why regions runs the simulated mesh, logs its messages, and gives the view back (MAP-99, MAP-100)',
-  { tag: '@wide' },
-  async ({ page, isMobile }) => {
-    test.skip(isMobile, 'the log is for a wide screen');
-    // Drawn without a graphics card, the simulated time goes slower than the clock.
-    test.slow();
-    // The same messages each time: with regions, the third is to a small one. The last decimals still
-    // vary, as the map makes the ids of its jobs from them.
-    await page.addInitScript(() => {
-      const { random } = Math;
-      Math.random = () => 0.01 + random() * 1e-10;
-    });
-    await page.goto('/');
-    const map = page.locator('.map');
-    // Two decimals: what a move brings back is that near. Settled when it is the same 2 s on.
-    const view = async (): Promise<string> =>
-      ((await map.getAttribute('data-view')) ?? '')
-        .split(' ')
-        .map((one) => Number(one).toFixed(2))
-        .join(' ');
-    let before = '';
-    await expect
-      .poll(
-        async () => {
-          const last = before;
-          before = await view();
-          return before !== '0.00' && before === last;
-        },
-        { intervals: [2000], timeout: 20_000 },
-      )
-      .toBe(true);
-    await page.getByRole('link', { name: 'Why regions' }).click();
-    await toText(page);
-    const log = page.getByRole('region', { name: 'Messages' });
-    const rows = log.locator('tbody tr');
-    const first = rows.last().getByRole('button');
-    await expect(first).toBeVisible({ timeout: 30_000 });
-    await first.click();
-    await expect(first).toHaveAttribute('aria-pressed', 'true');
-    // All of it in a pane, whose cross lets go as well.
-    const pane = log.locator('xpath=following-sibling::section');
-    await expect(pane).toContainText(/path:/i);
-    await expect(rows.nth(1)).toBeVisible({ timeout: 60_000 });
-    await pane.getByRole('button', { name: 'Close' }).click();
-    await expect(first).toHaveAttribute('aria-pressed', 'false');
-    await expect(pane).toHaveCount(0);
-    await expect(log.locator('code')).toHaveCount(0);
-    // How busy the air is, on the map and off it again; and at a repeater of a path.
-    const air = log.getByRole('button', { name: /The air is busy|How busy the air is/ });
-    await expect(air).toContainText(/busy .*\d+ %/, { timeout: 30_000 });
-    await air.click();
-    await expect(air).toHaveAttribute('aria-pressed', 'true');
-    await air.click();
-    await expect(air).toHaveAttribute('aria-pressed', 'false');
-    // The other setup starts afresh, and sends to regions.
-    await log.getByText('With regions').click();
-    await expect(rows.locator('code').first()).toHaveText(/^(no|se|dk)/);
-    // Pressed, its region is framed; let go, the whole mesh is again.
-    const whole = await view();
-    const smaller = rows.filter({ has: page.locator('code', { hasText: /\d{3}/ }) }).last();
-    // One of three figures or more is small; a county may be as large as the view is.
-    await smaller.getByRole('button').click({ timeout: 60_000 });
-    await expect.poll(view, { timeout: 20_000 }).not.toBe(whole);
-    await smaller.getByRole('button').click();
-    await expect.poll(view, { timeout: 20_000 }).toBe(whole);
-    await page.getByRole('button', { name: 'Back to the configurator' }).first().click();
-    await expect(log).toHaveCount(0);
-    await expect.poll(view, { timeout: 20_000 }).toBe(before);
-  },
-);
-
-test('with reduced motion the simulated mesh stands still (MAP-61)', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/?p=why');
-  await expect(page.locator('.map')).toHaveAttribute('data-view', /./);
-  await toText(page);
-  await page.waitForTimeout(3000);
-  await expect(page.getByRole('region', { name: 'Messages' })).toHaveCount(0);
 });
 
 test(
@@ -248,8 +169,6 @@ for (const [name, link] of [
       await page.goto('/');
       await expectFits(page);
       await page.getByRole('link', { name: link }).click();
-      // The story has its buttons at its end.
-      if (link === 'Why regions') await page.getByRole('button', { name: 'Skip' }).click();
       await page.getByRole('button', { name: 'Back to the configurator' }).first().click();
       await expectFits(page);
 
@@ -257,8 +176,6 @@ for (const [name, link] of [
       await expect(page.getByText('Is this where it will stand?')).toBeVisible();
       await expectFits(page);
       await page.getByRole('link', { name: link }).click();
-      // The story has its buttons at its end.
-      if (link === 'Why regions') await page.getByRole('button', { name: 'Skip' }).click();
       await page.getByRole('button', { name: 'Back to the configurator' }).first().click();
       await expect(page.getByText('Is this where it will stand?')).toBeVisible();
       await expectFits(page);

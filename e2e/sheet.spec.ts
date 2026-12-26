@@ -1,5 +1,5 @@
 // A phone's sheet: how much of the window it takes, and how a finger moves it (UI-03).
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './site';
 
 const share = (page: Page): Promise<number> =>
@@ -195,4 +195,71 @@ test('on its side, it shows what it holds and its foot', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 320 });
   await toRegions(page);
   await expect(page.getByRole('button', { name: 'Continue to send' })).toBeInViewport();
+});
+
+test('Why regions scrolls both ways where it is, and a demo leaves what was pressed in view', async ({
+  page,
+}) => {
+  await page.goto('/?p=why');
+  const bars = page.locator('.bars button');
+  await expect(bars.first()).toBeEnabled({ timeout: 30_000 });
+  const body = page.locator('main .body');
+  const scrolled = () => body.evaluate((element) => element.scrollTop);
+  const { y, height } = (await body.boundingBox()) ?? { y: 0, height: 0 };
+  /** How far down in the card it is. */
+  const topOf = async (one: Locator) => ((await one.boundingBox())?.y ?? 0) - y;
+
+  // Before any demo as well.
+  await swipe(page, [200, y + height - 20], [200, y + 40]);
+  await expect.poll(scrolled).toBeGreaterThan(50);
+  expect(await share(page)).toBeCloseTo(0.56, 1);
+
+  // The swipe glides on for a while.
+  await page.waitForTimeout(1500);
+
+  // Pressed in view, nothing moves under the finger.
+  await body.evaluate((element) => {
+    const demo = element.querySelector('.demo');
+    element.scrollBy(
+      0,
+      (demo?.getBoundingClientRect().top ?? 0) - element.getBoundingClientRect().top - 40,
+    );
+  });
+  const was = await topOf(bars.first());
+  await bars.first().tap();
+  await page.waitForTimeout(800);
+  expect(Math.abs((await topOf(bars.first())) - was)).toBeLessThan(2);
+  // Nor as the numbers of a demo above go, but for what is out of view.
+  const without = page.getByRole('button', { name: 'Without it' });
+  await without.scrollIntoViewIfNeeded();
+  await without.tap();
+  await page.waitForTimeout(800);
+  await expect(without).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.count b').first()).toBeInViewport({ ratio: 1 });
+  const down = await scrolled();
+
+  // A swipe down in the content scrolls it back, and the sheet stays low.
+  await swipe(page, [200, y + 60], [200, y + 60 + 100]);
+  await page.waitForTimeout(600);
+  expect(await scrolled()).toBeLessThan(down - 20);
+  expect(await share(page)).toBeCloseTo(0.56, 1);
+
+  // A swipe up scrolls it on, and does not raise the sheet over the map.
+  const before = await scrolled();
+  await swipe(page, [200, y + height - 20], [200, y + height - 120]);
+  await page.waitForTimeout(600);
+  expect(await scrolled()).toBeGreaterThan(before + 20);
+  expect(await share(page)).toBeCloseTo(0.56, 1);
+
+  // The head raises it, and the last demo, which is lowest in it, is seen once it has gone down.
+  const head = (await page.locator('main').boundingBox())?.y ?? 0;
+  await swipe(page, [200, head + 28], [200, head - 260]);
+  await expect.poll(() => share(page)).toBeCloseTo(0.95, 1);
+  const limited = page.getByRole('button', { name: 'With the limit' });
+  await limited.scrollIntoViewIfNeeded();
+  await limited.tap();
+  await expect.poll(() => share(page)).toBeCloseTo(0.56, 1);
+  await page.waitForTimeout(800);
+  await expect(limited).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.count .lost')).toBeInViewport({ ratio: 1 });
 });

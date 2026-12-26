@@ -162,21 +162,6 @@ export function linesFor(
   return { lines: lines.filter(fits), refused };
 }
 
-/** The lines that set a place's regions as recommended, for UI-90's lookup; null outside every country. */
-export function regionLinesAt(place: Place, site: Site): string[] | null {
-  const choices = {
-    changed: {},
-    limits: {},
-    part: '',
-    ownerInfo: '',
-    adminPassword: '',
-    custom: [],
-  };
-  const wish = wishOf(place, site, choices);
-  const made = wish && planRegions(null, wish, new Set());
-  return made && !('tooMany' in made) ? [...made.before, ...made.after] : null;
-}
-
 /** The regions the place and the user want (chapter 04, "The plan"), or null without a place. */
 export function wishOf(place: Place, site: Site, choices: Choices): Wish | null {
   const location = locate(place, site);

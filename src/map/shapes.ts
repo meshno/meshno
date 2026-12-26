@@ -2,6 +2,7 @@
 import type { Country } from '../domain/country';
 import { kmToPoint, type Polygons, type Position } from '../domain/geo';
 import { limitOf, type Limits, type Region, type Site } from '../domain/regions';
+import type { Bounds } from './map';
 
 /** Own, a neighbour, or of a country across the border (MAP-33). */
 export type Side = 'own' | 'near' | 'across';
@@ -206,3 +207,11 @@ export function boundsOf({ features }: Shapes): [number, number, number, number]
   const most = (values: number[]): number => values.reduce((a, b) => Math.max(a, b));
   return [least(lons), least(lats), most(lons), most(lats)];
 }
+
+/** The box round some boxes. */
+export const union = (boxes: readonly Bounds[]): Bounds => [
+  Math.min(...boxes.map(([west]) => west)),
+  Math.min(...boxes.map(([, south]) => south)),
+  Math.max(...boxes.map(([, , east]) => east)),
+  Math.max(...boxes.map(([, , , north]) => north)),
+];

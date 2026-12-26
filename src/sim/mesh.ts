@@ -178,7 +178,7 @@ const ACK_BYTES = 6;
 /** Between an extra ack and the ack, ms (`chat`, `sendAckTo`, and `Mesh::routeDirectRecvAcks`). */
 const EXTRA_AHEAD = 300;
 /** Two hashes, a check, and what is encrypted in blocks of 16 (`Mesh::createDatagram`). */
-export const encryptedBytes = (bytes: number): number => 4 + 16 * Math.ceil(bytes / 16);
+const encryptedBytes = (bytes: number): number => 4 + 16 * Math.ceil(bytes / 16);
 
 // Of the radio, not the firmware, from "When LoRaWAN Frames Collide" (Rahmadhani and Kuipers, 2018),
 // which measured what becomes of two that overlap.

@@ -20,6 +20,8 @@
   /* A filled button: the accent darkened, white on it 8:1 (UI-12). */
   --fill: #085a52;
   --near: #4a5cb0;
+  /* As on the map (MAP-100). */
+  --collision: #e8500a;
   --warn: #9a3412;
   --line: color-mix(in srgb, var(--ink) 13%, transparent);
   /* The outline of a button or a field, as the earlier site's. */

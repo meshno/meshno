@@ -5,13 +5,11 @@
   import { pathTexts } from '../text/path';
   import { contactsByHash } from '../domain/companion';
   import { boundsOfPlaces, featuresOf, labelOf, stopsOf, type Stop } from '../map/path';
-  import { boundsOf, oneOf, reachOf, shapesOf, towardsOf, type Shapes } from '../map/shapes';
-  import type { Simulation } from '../app/simulated.svelte';
+  import { boundsOf, oneOf, reachOf, shapesOf, towardsOf, union, type Shapes } from '../map/shapes';
+  import type { Simulation } from '../app/simulated';
   import { atlas } from '../app/atlas.svelte';
-  import { story } from '../app/story.svelte';
+  import { demos } from '../app/demo.svelte';
   import { carriedAround, mosaicOf, stackOf } from '../map/mosaic';
-  import type { Teller } from '../app/teller';
-  import MessageLog from './MessageLog.svelte';
   import type { Bounds, Free, Pickable, RegionMap, Theme } from '../map/map';
 
   interface Props {
@@ -33,8 +31,6 @@
   const FLOOD_MS = 1800;
   const OUT_MS = 3000;
   const BACK_MS = 900;
-  /** Of the simulated mesh's log, with its margin, px. */
-  const LOG_WIDTH = 422;
 
   let container = $state<HTMLElement>();
   let map = $state.raw<RegionMap | null>(null);
@@ -107,15 +103,6 @@
 
   const boxAt = ({ lat, lon }: { lat: number; lon: number }): Bounds => [lon, lat, lon, lat];
 
-  function union(boxes: Bounds[]): Bounds {
-    return [
-      Math.min(...boxes.map(([west]) => west)),
-      Math.min(...boxes.map(([, south]) => south)),
-      Math.max(...boxes.map(([, , east]) => east)),
-      Math.max(...boxes.map(([, , , north]) => north)),
-    ];
-  }
-
   $effect(() => {
     const element = container;
     if (!element) return;
@@ -138,9 +125,6 @@
             },
             background: (isThere) => {
               hasBackground = isThere;
-            },
-            repeater: (index) => {
-              if (!story.isOn) simulation?.press(index);
             },
             pick: (key) => {
               remote.choose(key);
@@ -280,106 +264,45 @@
     }
   });
 
-  /** What is free beside the log too, where it is shown. */
-  function besideLog(): Free {
-    const { right, ...rest } = room();
-    const log = matchMedia('(min-width: 1001px)').matches ? LOG_WIDTH : 0;
-    return { ...rest, right: right + log };
-  }
-
-  // A message's region, or a direct one's path, is framed as any region is, and let go the view goes back (MAP-100).
-  let meshView: ReturnType<RegionMap['view']> | null = null;
-  $effect(() => {
-    if (!map || !simulation || story.isOn) {
-      meshView = null;
-      return;
-    }
-    const bounds = simulation.frame;
-    if (bounds) {
-      meshView ??= map.view();
-      // A country is seen in the whole mesh already: never further out than that.
-      if (map.zoomFor(bounds, besideLog()) > meshView.zoom)
-        map.bringIntoView(bounds, besideLog(), 11);
-      else map.back(meshView);
-    } else if (meshView) {
-      map.back(meshView);
-      meshView = null;
-    }
-  });
-
-  // The story, a step at a time, when the page alone moves the map; then the mesh by itself (UI-90).
-  let teller = $state.raw<Teller | null>(null);
-  $effect(() => {
-    const [shown, told, mesh] = [map, teller, simulation];
-    const { isOn, step } = story;
-    if (!shown || !mesh) return;
-    untrack(() => {
-      shown.hold(isOn);
-      if (isOn) {
-        told?.show(step);
-        return;
-      }
-      told?.stop();
-      mesh.letRun();
-      // The log lies over the sea and land east of it: half of it is room enough.
-      const { right, ...rest } = besideLog();
-      shown.bringIntoView(mesh.bounds, { ...rest, right: (right + room().right) / 2 });
-    });
-  });
-
-  $effect(() => {
-    if (simulation) simulation.isPaused = story.isOn && story.isPaused;
-  });
-
-  // The card grows and shrinks from step to step: what is told of stays in the free part.
-  $effect(() => {
-    const { bottom, left } = free;
-    const told = story.isOn ? teller : null;
-    if (!told || bottom + left === 0) return;
-    const later = setTimeout(() => {
-      told.lookAgain();
-    }, 350);
-    return () => {
-      clearTimeout(later);
-    };
-  });
-
-  // The simulated mesh, on `Why regions` alone, framed as it comes; then the view there was before.
+  // The simulated mesh, on `Why regions` alone, framed as it comes; then the view there was before
+  // (MAP-99).
   let simulation = $state.raw<Simulation | null>(null);
   $effect(() => {
     const shown = map;
-    if (!shown || plan.page !== 'why') return;
+    const { country } = demos;
+    if (!shown || country === null) return;
     let isOver = (): boolean => false;
     let made: Simulation | null = null;
-    let before: ReturnType<RegionMap['view']> | null = null;
+    const before = shown.view();
     void (async () => {
-      const { Simulation: Maker } = await import('../app/simulated.svelte');
+      const { Simulation: Maker } = await import('../app/simulated');
+      const make = await Maker.prepare(country);
       if (isOver()) return;
-      const ready = await Maker.make(shown);
-      if (isOver()) {
-        ready.stop();
-        return;
-      }
-      made = ready;
-      const { Teller } = await import('../app/teller');
-      const told = await Teller.make(ready, shown, room);
-      if (isOver()) return;
-      before = shown.view();
-      teller = told;
-      if (!told) story.isOn = false;
-      simulation = ready;
-      // With reduced motion it stands still (MAP-61).
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) ready.start();
+      made = make(shown);
+      made.bringIntoView(room());
+      simulation = made;
     })().catch(reportError);
     return () => {
       isOver = () => true;
-      teller?.stop();
       simulation = null;
-      teller = null;
-      made?.stop();
-      shown.hold(false);
-      story.reset();
-      if (before) shown.back(before);
+      if (!made) return;
+      made.stop();
+      shown.back(before);
+    };
+  });
+  // What the card asks for (UI-90).
+  $effect(() => {
+    const { now } = demos;
+    if (now) untrack(() => simulation?.play(now, room()));
+  });
+  // A phone turned on its side has another room for it.
+  let width = $state(0);
+  $effect(() => {
+    if (width === 0) return;
+    // Once the map has its new size.
+    const timer = setTimeout(() => simulation?.bringIntoView(room()), 300);
+    return () => {
+      clearTimeout(timer);
     };
   });
 
@@ -537,6 +460,7 @@
   });
 </script>
 
+<svelte:window bind:innerWidth={width} />
 <div
   class="map"
   class:crowded={isCrowded}
@@ -546,13 +470,12 @@
   data-lit={oneOf(shapes ?? NOTHING, plan.chosen).features.length}
   bind:this={container}
 ></div>
-{#if map && !(plan.page === 'why' && story.isOn)}
+{#if map}
   <div class="zoom" style:--below={`${String(below)}px`}>
     <button aria-label={t.zoomIn} onclick={() => map?.zoom(1)}>+</button>
     <button aria-label={t.zoomOut} onclick={() => map?.zoom(-1)}>−</button>
   </div>
 {/if}
-{#if simulation?.isRunning && !story.isOn}<MessageLog {simulation} {theme} />{/if}
 <p class="said" role="status">{said}</p>
 <!-- One under the other, not over each other. -->
 <div class="top" class:crowded={isCrowded}>
@@ -597,6 +520,50 @@
     );
     box-shadow: 0 0 0 2px var(--paper);
   }
+  /* Who a demo is between, its name above the dot, off the lines (MAP-100). */
+  .map :global(.mesh-pin) {
+    width: 20px;
+    height: 20px;
+    pointer-events: none;
+  }
+  .map :global(.mesh-pin > span) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 3px solid var(--paper);
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+  }
+  .map :global(.mesh-pin > b) {
+    position: absolute;
+    bottom: calc(100% + 5px);
+    left: 50%;
+    width: max-content;
+    padding: 3px 8px;
+    transform: translateX(-50%);
+    border-radius: 7px;
+    background: var(--accent);
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+    color: var(--on-accent);
+    font-family: 'IBM Plex Sans', system-ui, sans-serif;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .map :global(.mesh-pin.lost) {
+    z-index: 1;
+  }
+  .map :global(.mesh-pin.lost > span) {
+    background: var(--collision);
+  }
+  /* Under its dot, off a name beside it; darker, so that white is read on it. */
+  .map :global(.mesh-pin.lost > b) {
+    top: calc(100% + 5px);
+    bottom: auto;
+    background: color-mix(in srgb, var(--collision) 80%, #000);
+    color: #fff;
+  }
   /* What moves on the air: a packet, a flood's ring, a repeater lighting up (MAP-54, MAP-92,
      MAP-93). Only the inner element is animated: the outer is placed by MapLibre's transform. */
   .map :global(.packet > span) {
@@ -627,32 +594,6 @@
     width: 36px;
     height: 36px;
     background: var(--accent);
-  }
-  /* What the companion of the story says, over it (UI-90). */
-  .map :global(.bubble > span) {
-    display: block;
-    max-width: 220px;
-    padding: 9px 13px;
-    border-radius: 16px 16px 16px 4px;
-    color: var(--on-accent);
-    background: var(--fill);
-    box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
-    font:
-      500 0.875rem/1.35 'IBM Plex Sans',
-      sans-serif;
-    transform-origin: 20% 100%;
-    animation: say 0.45s 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  }
-  @keyframes say {
-    from {
-      opacity: 0;
-      transform: scale(0.5);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .map :global(.bubble > span) {
-      animation: none;
-    }
   }
   @keyframes waiting {
     50% {

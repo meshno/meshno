@@ -8,8 +8,9 @@ import { knownRegions, locate, regionsAt } from '../src/domain/regions';
 import { isValid, resolveSettings, type Settings } from '../src/domain/settings';
 import { makeChannelNames } from './channels';
 import { checkSite } from './check';
-import { withGap, type MadeNodes } from '../src/sim/nodes';
-import { toldAlone } from '../src/sim/run';
+import type { MadeNodes } from '../src/sim/nodes';
+import { linksOf, routeOf, send } from '../src/sim/run';
+import { pathTo, stage } from '../src/sim/staged';
 import { nodesText, readFiles, siteOf } from './site';
 
 // The places are many, and a machine may be busy.
@@ -65,7 +66,7 @@ it(
   SLOW.timeout,
 );
 
-it('has stories that tell what they are to (UI-90)', () => {
+it('has demos that show what they are to (UI-90)', () => {
   const path = new URL('../countries/nodes.json', import.meta.url);
   const made = JSON.parse(readFileSync(path, 'utf8')) as MadeNodes;
   const settings = new Map(
@@ -74,17 +75,39 @@ it('has stories that tell what they are to (UI-90)', () => {
   const settingsOf = (id: string) => settings.get(id) ?? expect.fail(`no ${id}`);
   const told = site.countries.filter(({ file }) => file.examples.story);
   expect(told).not.toEqual([]);
-  expect(made.stories.map(({ country }) => country)).toEqual(told.map(({ file }) => file.id));
-  for (const { place, companion, region, gap } of made.stories) {
-    const countOf = (to: string | null, mesh = made) =>
-      toldAlone(mesh, settingsOf, companion, to).length;
-    // Far without a region, near with it, and a good part of it stopped by one that has none.
-    expect(made.nodes[companion]?.scopes, place).toContain(region);
-    expect(countOf(null), place).toBeGreaterThan(300);
-    expect(countOf(region), place).toBeGreaterThan(3);
-    expect(countOf(region), place).toBeLessThan(30);
-    const left = countOf(gap.region, withGap(made, gap.node));
-    expect(left, place).toBeLessThan(countOf(gap.region) * 0.7);
+  for (const { file } of told) {
+    const { place, regions: reaches = [] } = file.examples.story ?? {};
+    const companion = made.nodes.findIndex(
+      ({ kind, country }) => kind === 'companion' && country === file.id,
+    );
+    const countOf = (region: string | null, hasRegions = region !== null) =>
+      routeOf(send(made, settingsOf, [{ from: companion, region }], hasRegions)).length;
+    // Each wider region further than the one before, and without a region further than all.
+    for (const name of reaches) expect(made.nodes[companion]?.scopes, place).toContain(name);
+    const counts = [...reaches, null].map((to) => countOf(to));
+    expect(counts, place).toEqual(counts.toSorted((a, b) => a - b));
+    expect(counts[0], place).toBeGreaterThan(3);
+    expect(counts[0], place).toBeLessThan(30);
+    expect(countOf(null), place).toBeGreaterThan(200);
+    // The hop limit stops a good part of it.
+    expect(countOf(null, true), place).toBeLessThan(countOf(null) * 0.7);
+    // The staged one goes a good way in regions, and is met by another without them.
+    const links = linksOf(made, settingsOf);
+    const friend = file.examples.story?.friend.coordinates ?? [0, 0];
+    const path = pathTo(made.nodes, links, companion, friend);
+    expect(path.length, place).toBeGreaterThan(5);
+    expect(path.length, place).toBeLessThan(15);
+    const [scoped, unscoped] = [true, false].map((has) => stage(made.nodes, links, path, has));
+    expect(scoped?.hops, place).toHaveLength(path.length - 1);
+    expect(unscoped?.hops.length, place).toBeLessThan(path.length - 1);
+    expect(unscoped?.intruder, place).not.toBeNull();
+    // Others are heard both ways, and far more without.
+    const sent = [scoped, unscoped].map(
+      (one) =>
+        one?.others.filter(({ kind, at }) => kind === 'sends' && at < (unscoped?.end ?? 0)).length,
+    );
+    expect(sent[0], place).toBeGreaterThan(50);
+    expect(sent[1], place).toBeGreaterThan((sent[0] ?? 0) * 1.5);
   }
 });
 

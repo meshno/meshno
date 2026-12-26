@@ -12,7 +12,7 @@
     'M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0c0 5.3-6.5 11-6.5 11ZM12 12.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4Z';
   const ICON_ZONE = 'M9 4 7 20M17 4l-2 16M4.5 9h16M3.5 15h16';
 
-  // With `onchoose`, a lookup that leaves the plan as it is (UI-90): the place goes to it alone.
+  // With `onchoose`, a lookup that leaves the plan as it is (UI-93): the place goes to it alone.
   // `isMoving`: a running repeater with a place, moved (UI-76, MESH-76).
   // `isBare`: the field alone, where what is around it says the rest (UI-93).
   interface Props {

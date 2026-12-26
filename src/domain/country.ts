@@ -107,13 +107,19 @@ export interface CountryFile {
     demands?: Text;
     credit?: string;
   }[];
-  /** `reach`: the place whose regions show how far each reaches (UI-90). */
   examples: {
     place: string;
     coordinates: string;
+    /** One more place whose name shows how repeaters are named (UI-94). */
     reach?: { place: string; coordinates: [number, number] };
-    /** Where the story of `Why regions` begins, and the region its message is sent to (UI-90). */
-    story?: { place: string; coordinates: [number, number]; region: string };
+    /** Where the demos of `Why regions` begin, and the regions there they send to, narrowest first (UI-90). */
+    story?: {
+      place: string;
+      coordinates: [number, number];
+      regions: string[];
+      /** Far away, for a direct message. */
+      friend: { place: string; coordinates: [number, number] };
+    };
   };
   languages: string[];
   /** The levels that can be searched, and letters that count as others. */

@@ -79,7 +79,7 @@ export const kmBetween = (a: Place, b: Place): number => kmToPoint(a, [b.lon, b.
 const positionOf = ({ lon, lat }: Place): Position => [lon, lat];
 
 /** Written to a tenth of a km below 10 km, else whole. */
-export const kmText = (km: number): string => (km < 10 ? km.toFixed(1) : km.toFixed(0));
+const kmText = (km: number): string => (km < 10 ? km.toFixed(1) : km.toFixed(0));
 
 /**
  * Points for the stops that have a position, and a line between each two in order: whole where

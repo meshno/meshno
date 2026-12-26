@@ -12,29 +12,36 @@ import { DISTURBS, lowestSnr, snrOf } from '../src/sim/radio.ts';
 import type { MadeNode, MadeNodes } from '../src/sim/nodes.ts';
 import { lossOver, type Antenna } from './terrain.ts';
 
-/** In all countries together, 750. */
-const COUNT = { town: 420, hill: 210, companion: 120 };
-const SEED = 1;
+/**
+ * How far apart repeaters stand, km, by how far they are from where a demo begins: close enough there
+ * for its smallest region to have some, and few enough elsewhere to be followed.
+ */
+const APART: readonly (readonly [within: number, town: number, hill: number])[] = [
+  [15, 6, 10],
+  [25, 20, 20],
+  [Infinity, 70, 50],
+];
+const SEED = 2;
 /** Of the antenna, m, and of what stands round it, dB from and to. */
 const MAST = { town: 8, hill: 12, companion: 1.5 };
-const CLUTTER = { town: [4, 13], hill: [0, 4], companion: [14, 24] } as const;
+const CLUTTER = { town: [4, 13], hill: [0, 4], companion: [14, 14] } as const;
 /** How much a link differs from the model, dB (standard deviation). */
 const SPREAD = 4;
 /** A link is planned with this much over the lowest SNR, dB. */
 const MARGIN = 5;
 /** And one that joins cities with this much, so that it holds whatever the spread makes of it. */
-const MARGIN_OF_CHAIN = 12;
+const MARGIN_OF_CHAIN = 5;
 /** Nothing is heard further away, km. */
 const FURTHEST = 200;
-/** The highest point is looked for in squares of this, km, and hills stand this far apart. */
+/** The highest point is looked for in squares of this, km. */
 const SQUARE = 8;
-const APART = 10;
 /** How far from a listed place a hill may be, so that it stands in a country where people live. */
 const NEAR = 12;
-/** How many repeaters each has to hear, so that there is more than one path. */
-const HEARS = { town: 2, hill: 1, companion: 2 };
 /** What a hill is worth to one that hears none yet, one, or two. */
-const WORTH = [1, 0.8, 0.5];
+const WORTH = [1, 0.8, 0.3];
+/** And one that joins two that do not reach each other; from this much on it is worth having. */
+const JOINS = 1;
+const LEAST_WORTH = 2;
 /** The largest cities of each country, this far apart, are joined over the hills, km. */
 const CITIES = 4;
 const CITIES_APART = 100;
@@ -44,8 +51,6 @@ const DETOUR = 1.15;
 const PEAKS = 16;
 const LEAP = 130;
 
-/** Fewer repeaters than this together are moved into a mesh. */
-const LEAST = 8;
 const KM_PER_DEGREE = 111.195;
 
 const read = (path: string): unknown => JSON.parse(readFileSync(`countries/${path}`, 'utf8'));
@@ -62,7 +67,15 @@ const countries = (read('index.json') as IndexEntry[])
     id,
     file: read(`${id}.json`) as CountryFile,
     places: read(`${id}/places.json`) as ListedPlace[],
-  }));
+  }))
+  // One without a place for the demos to begin has no nodes.
+  .filter(({ file }) => file.examples.story);
+const senders = countries.flatMap(({ id, file: { examples } }) => {
+  const { story } = examples;
+  return story
+    ? [{ country: id, name: story.place, lat: story.coordinates[0], lon: story.coordinates[1] }]
+    : [];
+});
 const radios = new Set(
   countries.map(({ file: { settings } }) =>
     [settings.frequency, settings.bandwidth, settings.spreadingFactor]
@@ -181,29 +194,48 @@ const isLinked = (a: Antenna, b: Antenna, margin = MARGIN): boolean => {
   return loss !== null && snr(loss) >= lowest + margin;
 };
 
-/** `km` away at most, on land, in the country. */
-function near([name, , lon, lat]: ListedPlace, country: string, kind: 'town' | 'companion'): Sited {
+/** How far from others a repeater at a place stands, in a town and on a hill. */
+function apartAt(place: Place): { town: number; hill: number } {
+  const km = Math.min(...senders.map((one) => kmBetween(one, place)));
+  const [, town, hill] = APART.find(([within]) => km <= within) ?? [0, 0, 0];
+  return { town, hill };
+}
+
+/** Within a km of a listed place, on land. */
+function near([name, , lon, lat]: ListedPlace, country: string): Sited {
   for (;;) {
     const at = {
       lat: lat + between([-1, 1]) / KM_PER_DEGREE,
       lon: lon + between([-1, 1]) / (KM_PER_DEGREE * Math.cos((lat * Math.PI) / 180)),
     };
     if (heights(at) < 1 && random() < 0.95) continue;
-    return { ...at, kind, name, country, mast: MAST[kind], clutter: between(CLUTTER[kind]) };
+    return {
+      ...{ ...at, kind: 'town', name, country },
+      ...{ mast: MAST.town, clutter: between(CLUTTER.town) },
+    };
   }
 }
 
 const five = (degrees: number): number => Number(degrees.toFixed(5));
 
-/** Any listed place, so more where they lie close; a country's share by its towns and villages. */
-const shares = countries.map(({ places }) => places.filter(([, rank]) => rank <= 2).length);
-const all = shares.reduce((sum, share) => sum + share);
-function anywhere(kind: 'town' | 'companion'): Sited {
-  let left = random() * all;
-  const country = countries.find((_, i) => (left -= shares[i] ?? 0) < 0) ?? countries[0];
-  const place = country?.places[Math.floor(random() * country.places.length)];
-  if (!country || !place) throw new Error('no places');
-  return near(place, country.id, kind);
+/** How many listed places lie within 20 km of one: the size of a city. */
+const around = (places: readonly ListedPlace[], [, , lon, lat]: ListedPlace): number =>
+  places.filter((one) => kmToPoint({ lat, lon }, [one[2], one[3]]) < 20).length;
+
+/** The largest places first, each as far from the others as it is to be. */
+function towns(): Sited[] {
+  const chosen: Sited[] = [];
+  const listed = countries.flatMap(({ id, places }) =>
+    places.map((place) => ({ id, place, size: place[1] === 0 ? around(places, place) : 0 })),
+  );
+  for (const { id, place } of listed.sort((a, b) => a.place[1] - b.place[1] || b.size - a.size)) {
+    const at = { lon: place[2], lat: place[3] };
+    const { town } = apartAt(at);
+    if (chosen.some((one) => kmBetween(one, at) < town)) continue;
+    const site = near(place, id);
+    if (locate(site, every)?.country.file.id === id) chosen.push(site);
+  }
+  return chosen;
 }
 
 /** The highest point of each square with a listed place near. */
@@ -242,7 +274,7 @@ function hilltops(): Sited[] {
       .sort((a, b) => a.km - b.km);
     if (!nearest || nearest.km > NEAR || highest < 5) return [];
     const country = locate(top, every)?.country.file.id;
-    if (!country) return [];
+    if (!countries.some(({ id }) => id === country) || !country) return [];
     const { hill: mast } = MAST;
     const name = nearest.place[0];
     return [{ ...top, kind: 'hill', name, country, mast, clutter: between(CLUTTER.hill) }];
@@ -261,27 +293,24 @@ class Groups {
   }
 }
 
-/** Each country's largest cities, by how many listed places lie round them. */
-function cities(): Place[] {
+/** Each country's largest cities, by how many listed places lie round them: their towns. */
+function cities(low: readonly Sited[]): Sited[] {
   return countries.flatMap(({ places }) => {
     const sized = places
       .filter(([, rank]) => rank === 0)
-      .map(([, , lon, lat]) => {
-        const at = { lat, lon };
-        const around = places.filter((one) => kmToPoint(at, [one[2], one[3]]) < 20).length;
-        return { at, around };
-      })
-      .sort((a, b) => b.around - a.around);
+      .map((place) => ({ at: { lat: place[3], lon: place[2] }, size: around(places, place) }))
+      .sort((a, b) => b.size - a.size);
     const chosen: Place[] = [];
     for (const { at } of sized)
       if (chosen.length < CITIES && chosen.every((one) => kmBetween(one, at) >= CITIES_APART))
         chosen.push(at);
-    return chosen;
+    // A city whose town was left out for being near a larger one has none to join.
+    return chosen.flatMap((at) => low.filter((town) => kmBetween(town, at) < 2));
   });
 }
 
 /** Hills that carry a link from one city to another: the fewest, and none of them a long leap. */
-function chain(hills: readonly Sited[], from: Place, to: Place): Sited[] {
+function chain(hills: readonly Sited[], from: Sited, to: Sited): Sited[] {
   const straight = kmBetween(from, to);
   const peaks = new Map<string, Sited>();
   for (const hill of hills) {
@@ -297,7 +326,17 @@ function chain(hills: readonly Sited[], from: Place, to: Place): Sited[] {
   const open = new Map(
     [...peaks.values()].map((hill) => [hill, { cost: Infinity, hills: [hill] }]),
   );
-  for (const [hill, way] of open) if (kmBetween(from, hill) <= 30) way.cost = 0;
+  // A chain begins and ends within 30 km of a city, by a hill that hears its town if there is one.
+  const near30 = (city: Sited): Sited[] => {
+    const near = [...open.keys()].filter((hill) => kmBetween(city, hill) <= 30);
+    const heard = near.filter((hill) => isLinked(city, hill, MARGIN_OF_CHAIN));
+    return heard.length > 0 ? heard : near;
+  };
+  const ends = near30(to);
+  for (const hill of near30(from)) {
+    const way = open.get(hill);
+    if (way) way.cost = 0;
+  }
   for (;;) {
     let best: [Sited, { cost: number; hills: Sited[] }] | null = null;
     for (const one of open) if (one[1].cost < (best?.[1].cost ?? Infinity)) best = one;
@@ -306,7 +345,7 @@ function chain(hills: readonly Sited[], from: Place, to: Place): Sited[] {
       return [];
     }
     const [hill, { cost, hills: way }] = best;
-    if (kmBetween(hill, to) <= 30) return way;
+    if (ends.includes(hill)) return way;
     open.delete(hill);
     for (const [next, known] of open) {
       const km = kmBetween(hill, next);
@@ -319,8 +358,8 @@ function chain(hills: readonly Sited[], from: Place, to: Place): Sited[] {
 }
 
 /** The hills that join the cities, each city to the nearest that is joined already. */
-function backbone(hills: readonly Sited[]): Sited[] {
-  const [first, ...rest] = cities();
+function backbone(low: readonly Sited[], hills: readonly Sited[]): Sited[] {
+  const [first, ...rest] = cities(low);
   if (!first) return [];
   const joined = [first];
   const chosen = new Set<Sited>();
@@ -339,7 +378,7 @@ function backbone(hills: readonly Sited[]): Sited[] {
 }
 
 /** One hill after another: those that join the cities, then each where it helps the most, by who
- *  hears few yet and what it joins. */
+ *  hears few yet and what it joins, as long as it is worth it. */
 function chooseHills(low: readonly Sited[]): Sited[] {
   const nodes = [...low];
   const heard = low.map(() => 0);
@@ -350,20 +389,21 @@ function chooseHills(low: readonly Sited[]): Sited[] {
     });
   });
   const hills = hilltops();
-  const first = backbone(hills);
+  const first = backbone(low, hills);
   let open = hills.map((site) => ({
     site,
     links: low.flatMap((node, i) => (isLinked(site, node) ? [i] : [])),
   }));
   console.log(`${String(open.length)} hilltops to choose from`);
-  while (nodes.length < low.length + COUNT.hill) {
-    const worth = ({ links }: (typeof open)[number]): number =>
-      links.reduce((sum, i) => sum + (WORTH[heard[i] ?? 9] ?? 0), 0) +
-      2 * new Set(links.map((i) => groups.of(i))).size;
+  const worth = ({ links }: (typeof open)[number]): number =>
+    links.reduce((sum, i) => sum + (WORTH[heard[i] ?? 9] ?? 0), 0) +
+    JOINS * (new Set(links.map((i) => groups.of(i))).size - 1);
+  while (open.length > 0) {
     const next = first.shift();
     const best =
       open.find(({ site }) => site === next) ??
       open.reduce((a, b) => (worth(b) > worth(a) ? b : a));
+    if (best.site !== next && worth(best) < LEAST_WORTH) break;
     const index = nodes.push(best.site) - 1;
     for (const i of best.links) {
       heard[i] = (heard[i] ?? 0) + 1;
@@ -371,53 +411,37 @@ function chooseHills(low: readonly Sited[]): Sited[] {
     }
     open = open.filter(
       ({ site }) =>
-        site !== best.site && (first.includes(site) || kmBetween(site, best.site) >= APART),
+        site !== best.site &&
+        (first.includes(site) || kmBetween(site, best.site) >= apartAt(site).hill),
     );
     for (const { site, links } of open) if (isLinked(site, best.site)) links.push(index);
   }
   return nodes.slice(low.length);
 }
 
-/** The nodes of every group large enough to be a mesh of its own. */
-function together(nodes: readonly Sited[]): Set<number> {
+/** Those that belong to the largest mesh: the others would only stand there. */
+function together(nodes: readonly Sited[]): Sited[] {
   const groups = new Groups();
   nodes.forEach((a, i) => {
     nodes.slice(0, i).forEach((b, j) => {
-      // A companion passes nothing on.
-      if (a.kind !== 'companion' && b.kind !== 'companion' && isLinked(a, b)) groups.join(i, j);
+      if (isLinked(a, b)) groups.join(i, j);
     });
   });
-  const members = Map.groupBy(nodes.keys(), (i) => groups.of(i));
-  return new Set([...members.values()].filter(({ length }) => length >= LEAST).flat());
+  const members = [...Map.groupBy(nodes.keys(), (i) => groups.of(i)).values()];
+  const largest = new Set(members.reduce((a, b) => (b.length > a.length ? b : a)));
+  return nodes.filter((_, i) => largest.has(i));
 }
 
 await loadHeights();
 console.log(`${String(tiles.size)} tiles of heights`);
-const low = Array.from({ length: COUNT.town }, () => anywhere('town'));
-let nodes: Sited[] = [...low, ...chooseHills(low)];
-// Those that hear nobody are put elsewhere, near one that is in a mesh.
-const mesh = together(nodes);
-/** Whether it hears as many of those in a mesh as its kind has: a companion sees more than one. */
-const isIn = (site: Sited): boolean => {
-  let heard = 0;
-  for (const i of mesh) {
-    const node = nodes[i];
-    if (node && node !== site && isLinked(site, node) && ++heard === HEARS[site.kind]) return true;
-  }
-  return false;
-};
-const again = (kind: 'town' | 'companion'): Sited => {
-  let site = anywhere(kind);
-  while (!isIn(site) || locate(site, every)?.country.file.id !== site.country)
-    site = anywhere(kind);
-  return site;
-};
-const isKept = (node: Sited, i: number): boolean => mesh.has(i) && isIn(node);
-console.log(
-  `${String(nodes.filter((node, i) => !isKept(node, i)).length)} of ${String(nodes.length)} moved`,
-);
-nodes = nodes.map((node, i) => (isKept(node, i) ? node : again('town')));
-nodes.push(...Array.from({ length: COUNT.companion }, () => again('companion')));
+const low = towns();
+const nodes: Sited[] = [
+  ...together([...low, ...chooseHills(low)]),
+  ...senders.map((sender): Sited => ({
+    ...{ ...sender, kind: 'companion' },
+    ...{ mast: MAST.companion, clutter: between(CLUTTER.companion) },
+  })),
+];
 
 const losses: MadeNodes['losses'] = nodes.flatMap((a, i) =>
   nodes.slice(0, i).flatMap((b, j): [number, number, number][] => {
@@ -432,7 +456,7 @@ while (keys.size < nodes.length)
       .toString(16)
       .padStart(6, '0'),
   );
-const made: Omit<MadeNodes, 'stories'> = {
+const made: MadeNodes = {
   nodes: [...keys].map((key, i): MadeNode => {
     const node = nodes[i];
     if (!node) throw new Error('no node');

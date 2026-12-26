@@ -220,7 +220,7 @@ below `fi` are the owner's choice (2026-12-24), made as Norway's are, and not ye
 is in use was read from corescope.meshcore.fi that day: `fi` is on 170 repeaters; `fi-18`, `fi-hel` and
 `fi-tmp` on 3 or 4 each; the busiest channels that are not for tools are `#test`, `#bot` and `#finland`,
 so the country's is `finland`; and names follow no one form. `ee` comes with Estonia, as a neighbour's.
-The simulated mesh has no Finnish nodes yet, and so Finland no story (UI-90).
+The simulated mesh has no Finnish nodes yet, and so Finland no demos of its own (UI-90).
 
 ## Open
 

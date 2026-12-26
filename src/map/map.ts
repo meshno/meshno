@@ -13,8 +13,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import type { Place, Position } from '../domain/geo';
 import { PacketMotion } from './motion';
 import { SITE_EASE } from './ease';
-import { HEAT } from './heat';
-import { MESSAGE_COLOURS, Packets, type Packet } from './packets';
+import { MESSAGE_COLOUR, Packets, type Packet } from './packets';
 import type { Mosaic } from './mosaic';
 import { along, type PathShapes } from './path';
 import type { Shapes } from './shapes';
@@ -35,8 +34,6 @@ export interface MapEvents {
   /** The pin, while it is dragged (MAP-104). */
   dragged: (place: Place) => void;
   background: (isThere: boolean) => void;
-  /** A repeater of the simulated mesh pressed (MAP-101). */
-  repeater: (index: number) => void;
   /** A repeater pressed on the map while one is picked (MAP-56). */
   pick: (key: string) => void;
 }
@@ -69,21 +66,12 @@ export interface MeshShapes {
     type: 'Feature';
     id: number;
     properties: {
-      kind: 'town' | 'hill' | 'companion' | 'link' | 'sender' | 'receiver' | 'missed';
-      /** Of both ends of a message. */
-      name?: string;
+      kind: 'town' | 'hill' | 'companion' | 'link';
     };
     geometry:
       | { type: 'Point'; coordinates: [number, number] }
       | { type: 'LineString'; coordinates: [number, number][] };
   }[];
-}
-
-/** The path a message took. `isAlone`: there is no other, and nothing steps back for it. */
-export interface Route {
-  shapes: MeshShapes;
-  colour: number;
-  isAlone: boolean;
 }
 
 /** The style's tile sources (MAP-03). */
@@ -93,12 +81,6 @@ const NO_PATH: PathShapes = { type: 'FeatureCollection', features: [] };
 const NO_PICKS: Pickable = { type: 'FeatureCollection', features: [] };
 const NO_MESH: MeshShapes = { type: 'FeatureCollection', features: [] };
 const NO_MOSAIC: Mosaic = { type: 'FeatureCollection', features: [] };
-/** Of a node or link: the message it has, by its place in the colours, and whether it sends. */
-const COLOUR_NOW = ['number', ['feature-state', 'colour'], -1];
-const BUSY_NOW = ['number', ['feature-state', 'busy'], 0];
-const IS_MISSED = ['==', ['get', 'kind'], 'missed'];
-const IS_CHOSEN = ['boolean', ['feature-state', 'isChosen'], false];
-const IS_SENDING = ['boolean', ['feature-state', 'isSending'], false];
 const FONT = ['noto_sans_regular'];
 const COLOURS = {
   light: {
@@ -130,19 +112,18 @@ export class RegionMap {
   #tile: string | null = null;
   #around = NOTHING;
   #mesh = { nodes: NO_MESH, links: NO_MESH };
-  /** The path a message took, and its place in the colours. */
-  #route: Route | null = null;
-  /** Its nodes are coloured by how busy their air is, not by message. */
-  #isHeat = false;
+  /** A demo has begun: the mesh's own links would only be in its way. */
+  #isPlaying = false;
   /** The region it was sent to. */
   #region = NOTHING;
   /** The simulated mesh's packets under way, while it is shown. */
   #packets: Packets | null = null;
+  /** Who a demo is between, and where its message was lost. */
+  #pins: Marker[] = [];
   /** The packet under way, drawn as a marker each frame while it moves (MAP-54, MAP-91). */
   readonly #motion = new PacketMotion();
   #line: Position[] = [];
   #packet: Marker | null = null;
-  #bubble: Marker | null = null;
   #frame = 0;
   #marker: Marker | null = null;
   #canPut = false;
@@ -153,6 +134,7 @@ export class RegionMap {
   #pending: Bounds | null = null;
   /** The user is moving the map: no automatic move is made meanwhile (MAP-62). */
   #isHeld = false;
+  #isLeft = false;
 
   static async make(
     container: HTMLElement,
@@ -237,14 +219,13 @@ export class RegionMap {
       if (this.#map.project(lngLat).dist(point) > 2) return;
       // Only to put a place: regions are chosen in the list (MAP-31).
       if (this.#canPut) this.#events.press(placeOf(lngLat));
-      else if (this.#mesh.nodes.features.length > 0) this.#pressMesh(point);
     });
   }
 
   async setTheme(theme: Theme): Promise<void> {
     if (theme === this.#theme) return;
     this.#theme = theme;
-    this.#packets?.setColours(MESSAGE_COLOURS[theme]);
+    this.#packets?.setTheme(theme);
     this.#map.setStyle(await styleOf(theme, this.#language), { diff: false });
   }
 
@@ -471,77 +452,55 @@ export class RegionMap {
   showMesh(mesh: { nodes: MeshShapes; links: MeshShapes } | null): void {
     this.#mesh = mesh ?? { nodes: NO_MESH, links: NO_MESH };
     this.#update(['mesh-nodes', 'mesh-links']);
-    for (const source of ['mesh-nodes', 'mesh-links'])
-      if (this.#map.getSource(source)) this.#map.removeFeatureState({ source });
     this.#packets?.remove();
-    this.showRoute(null);
-    this.showRegion(null);
-    this.#packets = mesh && new Packets(this.#map, MESSAGE_COLOURS[this.#theme]);
+    this.#packets = mesh && new Packets(this.#map, this.#theme);
+    this.#showDemo(null, false);
   }
 
-  /** A packet of it goes to one that can hear it, in the time it is on the air. */
+  /** A new demo: the regions its messages are sent to, and the path that a direct one is to go. */
+  startDemo(region: Shapes | null, ahead: readonly Position[] = []): void {
+    this.#packets?.start(ahead);
+    this.#isLeft = false;
+    this.#showDemo(region, true);
+  }
+
+  #showDemo(region: Shapes | null, isPlaying: boolean): void {
+    for (const pin of this.#pins) pin.remove();
+    this.#pins = [];
+    this.#isPlaying = isPlaying;
+    this.#region = region ?? NOTHING;
+    this.#update(['mesh-region']);
+    if (this.#map.getLayer('mesh-links'))
+      this.#map.setPaintProperty('mesh-links', 'line-opacity', this.#linkOpacity());
+  }
+
+  /** A name at a place of the demo, until the next one. */
+  pin(at: Position, name: string, isLost = false): void {
+    const element = dot('mesh-pin');
+    element.classList.toggle('lost', isLost);
+    const label = document.createElement('b');
+    label.textContent = name;
+    element.append(label);
+    this.#pins.push(new Marker({ element }).setLngLat(at).addTo(this.#map));
+  }
+
+  #linkOpacity(): number {
+    return this.#isPlaying ? 0 : 0.16;
+  }
+
+  /** A packet goes to one that repeats it, in the time it is on the air. */
   sendPacket(packet: Omit<Packet, 'start'>): void {
     this.#packets?.send({ ...packet, start: performance.now() });
   }
 
-  /** It was lost there: to a collision, or on one that was sending itself. */
-  losePacket(key: string): void {
-    this.#packets?.lose(key, performance.now());
+  /** One sends, whoever hears it, in the time it is on the air. */
+  spread(at: Position, hue: number, ms: number): void {
+    this.#packets?.spread({ at, hue, ms, start: performance.now() });
   }
 
-  /** The repeater nearest to a press, which is larger than a small point. */
-  #pressMesh({ x, y }: { x: number; y: number }): void {
-    const found = this.#map.queryRenderedFeatures(
-      [
-        [x - PRESS, y - PRESS],
-        [x + PRESS, y + PRESS],
-      ],
-      { layers: ['mesh-nodes'], filter: ['!=', ['get', 'kind'], 'companion'] },
-    );
-    const from = (id: unknown): number => {
-      const [lon = 0, lat = 0] =
-        this.#mesh.nodes.features[Number(id)]?.geometry.coordinates.flat() ?? [];
-      const at = this.#map.project([lon, lat]);
-      return Math.hypot(at.x - x, at.y - y);
-    };
-    const [nearest] = found.map(({ id }) => Number(id)).sort((a, b) => from(a) - from(b));
-    if (nearest !== undefined) this.#events.repeater(nearest);
-  }
-
-  /** Colours the mesh by how busy the air is, or by message again (MAP-101). */
-  showHeat(isHeat: boolean): void {
-    this.#isHeat = isHeat;
-    this.#repaint();
-  }
-
-  /** What a node or link does now. Only its paint changes: a quiet mesh draws nothing (MAP-60). */
-  setMesh(
-    of: 'nodes' | 'links',
-    id: number,
-    state: { colour?: number; isSending?: boolean; busy?: number; isChosen?: boolean },
-  ): void {
-    if (this.#map.getSource(`mesh-${of}`))
-      this.#map.setFeatureState({ source: `mesh-${of}`, id }, state);
-  }
-
-  /** The path one message took, the rest stepping back, or nothing. */
-  showRoute(route: Route | null): void {
-    this.#route = route;
-    this.#update(['mesh-route']);
-    this.#repaint();
-  }
-
-  #repaint(): void {
-    this.#packets?.dim((this.#route !== null && !this.#route.isAlone) || this.#isHeat);
-    if (!this.#map.getLayer('mesh-nodes')) return;
-    for (const [layer, name, value] of this.#routePaint())
-      this.#map.setPaintProperty(layer, name as never, value as never);
-  }
-
-  /** The region that message was sent to, under its path, or nothing. */
-  showRegion(region: Shapes | null): void {
-    this.#region = region ?? NOTHING;
-    this.#update(['mesh-region']);
+  /** A copy was lost there, as two were sent at once. */
+  collide(at: Position): void {
+    this.#packets?.collide(at, performance.now());
   }
 
   /** Where the place is, and whether a press puts it (MAP-20, MAP-21). */
@@ -633,6 +592,7 @@ export class RegionMap {
       if (isUser) {
         this.#pending = null;
         this.#isHeld = true;
+        this.#isLeft = true;
       }
     });
     this.#map.on('moveend', () => {
@@ -683,31 +643,27 @@ export class RegionMap {
     });
   }
 
-  /** What somebody at a place says, over it, or nothing (UI-90). */
-  say(at: Position | null, words = ''): void {
-    this.#bubble?.remove();
-    this.#bubble = null;
-    if (!at) return;
-    const element = document.createElement('div');
-    element.className = 'bubble';
-    const inner = document.createElement('span');
-    inner.textContent = words;
-    element.append(inner);
-    this.#bubble = new Marker({ element, anchor: 'bottom', offset: [0, -16] })
-      .setLngLat(at)
-      .addTo(this.#map);
+  /** Whether the reader has moved the map since the demo began. */
+  get isLeft(): boolean {
+    return this.#isLeft;
   }
 
-  /** While a story is told the page alone moves the map (UI-90). */
-  hold(isHeld: boolean): void {
-    const { dragPan, scrollZoom, boxZoom, doubleClickZoom, touchZoomRotate, keyboard } = this.#map;
-    for (const hand of [dragPan, scrollZoom, boxZoom, doubleClickZoom, touchZoomRotate, keyboard])
-      if (isHeld) hand.disable();
-      else hand.enable();
-    touchZoomRotate.disableRotation();
+  /** Goes along with what moves to a place, until the reader moves the map. */
+  follow([lon, lat]: Position, free: Free, zoom: number, ms: number): void {
+    this.#pending = null;
+    if (this.#isHeld || this.#isLeft) return;
+    const padding = withRoom(free, this.#map.getContainer());
+    this.#map.easeTo({
+      center: [lon, lat],
+      zoom,
+      offset: [(padding.left - padding.right) / 2, (padding.top - padding.bottom) / 2],
+      duration: ms,
+      easing: (part) => part,
+    });
   }
 
   zoom(by: number): void {
+    this.#isLeft = true;
     this.#map.easeTo({ zoom: this.#map.getZoom() + by, animate: !isStill() });
   }
 
@@ -772,60 +728,11 @@ export class RegionMap {
     this.#update();
   }
 
-  /** What changes with a message's path, its colour and how far the rest steps back, and with heat. */
-  #routePaint(): [layer: string, name: string, value: unknown][] {
-    const colour = MESSAGE_COLOURS[this.#theme][this.#route?.colour ?? 0];
-    const has = ['>=', COLOUR_NOW, 0];
-    const dim = this.#route && !this.#route.isAlone ? 0.25 : 1;
-    // With one message alone, the links that are not used would only be in its way.
-    const idle = this.#route?.isAlone ? 0 : 0.16 * dim;
-    const { plain } = COLOURS[this.#theme];
-    const ink = this.#theme === 'light' ? '#1a2a26' : '#e6ebe4';
-    const colours = MESSAGE_COLOURS[this.#theme].flatMap((one, i) => [i, one]);
-    const heat = ['interpolate', ['linear'], BUSY_NOW, ...HEAT.flat()];
-    const byHeat = ['case', ['==', ['get', 'kind'], 'companion'], ink, heat];
-    const glow = this.#isHeat ? dim : 0;
-    const isWarm = this.#isHeat ? ['!=', ['get', 'kind'], 'companion'] : has;
-    return [
-      [
-        'mesh-nodes',
-        'circle-color',
-        this.#isHeat ? byHeat : ['match', COLOUR_NOW, ...colours, ink],
-      ],
-      ['mesh-heat', 'circle-color', heat],
-      // Warm air shows further than cold.
-      // By the state of each also where it is nothing: MapLibre cannot change between the two.
-      [
-        'mesh-heat',
-        'circle-opacity',
-        ['interpolate', ['linear'], BUSY_NOW, 0, 0.1 * glow, 0.45, 0.5 * glow],
-      ],
-      ['mesh-region-area', 'fill-color', colour],
-      ['mesh-region-line', 'line-color', colour],
-      // In a story the region is the point.
-      ['mesh-region-area', 'fill-opacity', this.#route?.isAlone ? 0.18 : 0.1],
-      ['mesh-region-line', 'line-opacity', this.#route?.isAlone ? 0.9 : 0.55],
-      ['mesh-region-line', 'line-width', this.#route?.isAlone ? 2 : 1],
-      ['mesh-route-line', 'line-color', colour],
-      ['mesh-route-point', 'circle-color', ['case', IS_MISSED, plain, colour]],
-      ['mesh-route-point', 'circle-stroke-color', ['case', IS_MISSED, colour, plain]],
-      ['mesh-nodes', 'circle-opacity', ['case', isWarm, dim, 0.6 * dim]],
-      ['mesh-nodes', 'circle-stroke-opacity', ['case', IS_CHOSEN, 1, isWarm, dim, 0.6 * dim]],
-      [
-        'mesh-links',
-        'line-opacity',
-        ['case', IS_SENDING, this.#route?.isAlone ? 0 : 0.4 * dim, idle],
-      ],
-      ['mesh-sending', 'circle-opacity', ['case', IS_SENDING, this.#isHeat ? 0 : 0.3 * dim, 0]],
-    ];
-  }
-
-  /** Small points, larger on hills, over faint links, in the colour of the message each has. */
+  /** Small points, larger on hills, over faint links. How messages go is drawn by `Packets`. */
   #drawMesh(add: (layer: object) => void): void {
     const { plain } = COLOURS[this.#theme];
     const ink = this.#theme === 'light' ? '#1a2a26' : '#e6ebe4';
-    const colours = MESSAGE_COLOURS[this.#theme].flatMap((colour, i) => [i, colour]);
-    const colour = ['match', COLOUR_NOW, ...colours, ink];
+    const colour = MESSAGE_COLOUR[this.#theme];
     const byKind = (hill: number, town: number, companion: number): unknown[] => [
       'match',
       ['get', 'kind'],
@@ -844,51 +751,33 @@ export class RegionMap {
       10,
       byKind(9, 7, 5),
     ];
-    const paint: Record<string, Record<string, unknown>> = {};
-    for (const [layer, name, value] of this.#routePaint()) (paint[layer] ??= {})[name] = value;
+    const faint = this.#theme === 'dark' ? 0.4 : 0.6;
     const none = { type: 'geojson', data: NO_MESH } as const;
-    for (const id of ['mesh-region', 'mesh-links', 'mesh-nodes', 'mesh-route'])
-      this.#map.addSource(id, none);
+    for (const id of ['mesh-region', 'mesh-links', 'mesh-nodes']) this.#map.addSource(id, none);
     add({
       id: 'mesh-region-area',
       type: 'fill',
       source: 'mesh-region',
       filter: ['==', ['get', 'kind'], 'area'],
-      paint: { ...paint['mesh-region-area'] },
+      paint: { 'fill-color': colour, 'fill-opacity': 0.12 },
     });
     add({
       id: 'mesh-region-line',
       type: 'line',
       source: 'mesh-region',
       filter: ['==', ['get', 'kind'], 'line'],
-      paint: { ...paint['mesh-region-line'] },
-    });
-    add({
-      id: 'mesh-heat',
-      type: 'circle',
-      source: 'mesh-nodes',
-      filter: ['!=', ['get', 'kind'], 'companion'],
       paint: {
-        'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 3, 9, 6, 45, 9, 160],
-        'circle-blur': 1,
-        ...paint['mesh-heat'],
+        'line-color': colour,
+        'line-opacity': 0.7,
+        // Thin from afar, where a coast of many islands would be all line.
+        'line-width': ['interpolate', ['linear'], ['zoom'], 4, 0.4, 8, 2],
       },
     });
     add({
       id: 'mesh-links',
       type: 'line',
       source: 'mesh-links',
-      paint: { 'line-color': colour, 'line-width': 1, ...paint['mesh-links'] },
-    });
-    add({
-      id: 'mesh-sending',
-      type: 'circle',
-      source: 'mesh-nodes',
-      paint: {
-        'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 7, 10, 18],
-        'circle-color': colour,
-        ...paint['mesh-sending'],
-      },
+      paint: { 'line-color': ink, 'line-width': 1, 'line-opacity': this.#linkOpacity() },
     });
     add({
       id: 'mesh-nodes',
@@ -896,46 +785,13 @@ export class RegionMap {
       source: 'mesh-nodes',
       paint: {
         'circle-radius': radius,
-        'circle-stroke-color': ['case', IS_CHOSEN, ink, plain],
-        'circle-stroke-width': ['case', IS_CHOSEN, 3, 1],
-        ...paint['mesh-nodes'],
+        'circle-color': ink,
+        // On a dark map it is light, and would outshine the messages.
+        'circle-opacity': faint,
+        'circle-stroke-color': plain,
+        'circle-stroke-width': 1,
+        'circle-stroke-opacity': faint,
       },
-    });
-    add({
-      id: 'mesh-route-line',
-      type: 'line',
-      source: 'mesh-route',
-      filter: ['==', ['get', 'kind'], 'link'],
-      layout: { 'line-cap': 'round' },
-      paint: { 'line-width': 2, ...paint['mesh-route-line'] },
-    });
-    add({
-      id: 'mesh-route-point',
-      type: 'circle',
-      source: 'mesh-route',
-      filter: ['!=', ['get', 'kind'], 'link'],
-      paint: {
-        // Who sent it, and whom it was for, stand out by their size.
-        'circle-radius': ['match', ['get', 'kind'], 'sender', 8, ['receiver', 'missed'], 7, 3.5],
-        'circle-stroke-width': ['match', ['get', 'kind'], ['sender', 'receiver', 'missed'], 3, 1],
-        ...paint['mesh-route-point'],
-      },
-    });
-    add({
-      id: 'mesh-route-name',
-      type: 'symbol',
-      source: 'mesh-route',
-      filter: ['has', 'name'],
-      layout: {
-        'text-field': ['get', 'name'],
-        'text-font': FONT,
-        'text-size': 14,
-        // Beside its point where there is room, and never left out.
-        'text-variable-anchor': ['top', 'bottom', 'left', 'right'],
-        'text-radial-offset': 0.9,
-        'text-allow-overlap': true,
-      },
-      paint: { 'text-color': ink, 'text-halo-color': plain, 'text-halo-width': 2 },
     });
   }
 
@@ -1075,7 +931,6 @@ export class RegionMap {
       | 'mesh-region'
       | 'mesh-nodes'
       | 'mesh-links'
-      | 'mesh-route'
     )[] = [
       'around',
       'mosaic',
@@ -1086,7 +941,6 @@ export class RegionMap {
       'guide',
       'mesh-nodes',
       'mesh-links',
-      'mesh-route',
     ],
   ): void {
     const data = {
@@ -1099,7 +953,6 @@ export class RegionMap {
       'mesh-region': this.#region,
       'mesh-nodes': this.#mesh.nodes,
       'mesh-links': this.#mesh.links,
-      'mesh-route': this.#route?.shapes ?? NO_MESH,
     };
     for (const id of sources) {
       void this.#map.getSource<GeoJSONSource>(id)?.setData(data[id]);
@@ -1111,7 +964,7 @@ export class RegionMap {
  * A marker for what moves: MapLibre places the outer element by its `transform`, so only the inner
  * one is animated; scaling the outer would scale where it is placed as well.
  */
-function dot(kind: 'packet' | 'ring' | 'blink'): HTMLElement {
+function dot(kind: 'packet' | 'ring' | 'blink' | 'mesh-pin'): HTMLElement {
   const element = document.createElement('div');
   element.className = kind;
   element.append(document.createElement('span'));
@@ -1125,8 +978,6 @@ function target(): HTMLElement {
 }
 
 const RETRY_MS = 15_000;
-/** How near a press has to be to a repeater of the simulated mesh, px. */
-const PRESS = 14;
 /** An old path, or a packet unanswered, fades out in this long (MAP-90, MAP-91). */
 const FADE_MS = 1500;
 /** How far inside what can be seen a place must be, in px, to count as seen. */

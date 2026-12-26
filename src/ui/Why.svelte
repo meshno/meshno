@@ -1,192 +1,278 @@
 <script lang="ts">
-  import { loader, plan, say, sayPlace, supported, texts, type Task } from '../app/plan.svelte';
-  import { regionLinesAt } from '../domain/commands';
-  import type { CountryFile } from '../domain/country';
-  import type { Place } from '../domain/geo';
-  import { locate, regionsAt, type Region } from '../domain/regions';
+  import { tick } from 'svelte';
+  import { demos, type Demo } from '../app/demo.svelte';
+  import { loader, plan, say, texts, type Task } from '../app/plan.svelte';
+  import { regionsAt } from '../domain/regions';
   import { resolveSettings } from '../domain/settings';
   import { pageTexts } from '../text/pages';
-  import { story } from '../app/story.svelte';
-  import Find from './Find.svelte';
-  import Story from './Story.svelte';
 
-  // Why regions (UI-90): its examples from the reader's country, the plan's if it has a place.
+  // Why regions (UI-90): its text, with demos on the map of what it says. They begin at a place in the
+  // reader's country, the plan's or else their language's, or in the first that has one.
   const { onclose }: { onclose: (task?: Task) => void } = $props();
   const t = pageTexts.whyPage;
 
-  interface Bar {
-    name: string;
-    label: string;
+  interface Told {
+    place: string;
+    bars: { name: string; label: string }[];
+    hops: number;
+    /** To where the direct message goes. */
+    friend: string;
   }
-  let reach = $state.raw<{ place: string; bars: Bar[]; hops: number } | null>(null);
-  let lookup = $state.raw<{ place: string; lines: string[] } | { refused: true } | null>(null);
+  let told = $state.raw<Told | null>(null);
 
   $effect(() => {
-    const own = plan.location?.country.file.id;
-    void reachOf(own).then((found) => {
-      reach = found;
-    });
+    let isGone = false;
+    tell(plan.location?.country.file.id).then((found) => {
+      if (isGone || !found) return;
+      told = found;
+      demos.country = found.country;
+    }, reportError);
+    return () => {
+      isGone = true;
+      demos.reset();
+    };
   });
 
-  /** The regions at the country's `reach` place, narrowest first, as far as they reach (UI-90). */
-  async function reachOf(own: string | undefined): Promise<typeof reach> {
+  async function tell(own: string | undefined): Promise<(Told & { country: string }) | null> {
     const files = await Promise.all(loader.index.map(({ id }) => loader.file(id)));
+    const having = files.filter(({ examples }) => examples.story);
+    const language = navigator.language.slice(0, 2);
     const file =
-      files.find(({ id, examples }) => id === own && examples.reach) ??
-      files.find(({ examples }) => examples.reach);
-    const example = file?.examples.reach;
-    if (!file || !example) return null;
-    const [lat, lon] = example.coordinates;
-    const place = { lat, lon };
-    const site = await loader.siteFor(place);
-    const regions = regionsAt(place, site) ?? [];
-    const settings = resolveSettings(file, loader.defaults);
-    return { place: example.place, bars: barsOf(file, regions), hops: settings.unscopedHops.value };
+      having.find(({ id }) => id === own) ??
+      having.find(({ languages }) => languages[0] === language) ??
+      having[0];
+    const story = file?.examples.story;
+    if (!file || !story) return null;
+    const [lat, lon] = story.coordinates;
+    const regions = regionsAt({ lat, lon }, await loader.siteFor({ lat, lon })) ?? [];
+    const labels = new Map(file.levels.map(({ id, label }) => [id, say(label)]));
+    return {
+      country: file.id,
+      place: story.place,
+      bars: story.regions.flatMap((one) =>
+        regions
+          .filter(({ name }) => name === one)
+          .map(({ name, title, level }) => {
+            const label = labels.get(level);
+            return { name, label: label ? t.level(say(title), label) : t.all(say(title)) };
+          }),
+      ),
+      friend: story.friend.place,
+      hops: resolveSettings(file, loader.defaults).unscopedHops.value,
+    };
   }
 
-  /** Of the levels that reach their neighbours, each the place is in, then the country (ZONE-14). */
-  function barsOf(file: CountryFile, regions: Region[]): Bar[] {
-    const levels = file.levels.filter(({ join }) => join?.some(({ rule }) => rule === 'near'));
-    const country = regions.find(({ level }) => level === 'country');
-    return [
-      ...levels.toReversed().flatMap((level) => {
-        const region = regions.find((one) => one.level === level.id && one.why.kind === 'inside');
-        return region
-          ? [{ name: region.name, label: t.level(say(region.title), level.label.en) }]
-          : [];
-      }),
-      ...(country ? [{ name: country.name, label: t.all(say(country.title)) }] : []),
-    ];
+  /** What was pressed keeps its place in the sheet, and moves only as far as its demo is out of view. */
+  async function play(
+    demo: Demo,
+    { currentTarget }: { currentTarget: HTMLElement },
+  ): Promise<void> {
+    const body = currentTarget.closest('.body');
+    const top = (): number =>
+      currentTarget.getBoundingClientRect().top - (body?.getBoundingClientRect().top ?? 0);
+    const before = top();
+    demos.now = demo;
+    await tick();
+    // The numbers of a demo above it are gone, which Safari does not make up for.
+    body?.scrollBy(0, top() - before);
+    // On a phone the sheet goes down for the map first.
+    const moves = currentTarget.closest('main')?.getAnimations() ?? [];
+    await Promise.allSettled(moves.map(({ finished }) => finished));
+    const isStill = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    currentTarget
+      .closest('.demo')
+      ?.scrollIntoView({ block: 'nearest', behavior: isStill ? 'instant' : 'smooth' });
   }
 
-  async function look(place: Place): Promise<void> {
-    const site = await loader.siteFor(place);
-    const location = locate(place, site);
-    const lines = regionLinesAt(place, site);
-    lookup = location && lines ? { place: sayPlace(location), lines } : { refused: true };
+  /** What the other button of a pair is called. */
+  function otherOf(demo: Demo): string {
+    return demo.kind === 'limit' && demo.isLimited ? t.demo.unlimited : t.demo.limited;
   }
 </script>
 
-{#if story.isOn}
-  <Story {onclose} />
-{:else}
-  <button
-    class="link back"
-    onclick={() => {
-      onclose();
-    }}
-  >
-    {pageTexts.back}
-  </button>
-  <h1 tabindex="-1">{t.title}</h1>
-  <button
-    class="small again"
-    onclick={() => {
-      story.reset();
-    }}
-  >
-    {pageTexts.story.again}
-  </button>
-  {#each t.intro as text (text)}<p class="lead">{text}</p>{/each}
-
-  {#if reach}
-    <section class="reach">
-      <h2>{t.reach}</h2>
-      <p class="muted">
-        {t.reachFor(reach.place)}
-        <a
-          href="#lookup"
-          onclick={(event) => {
-            event.preventDefault();
-            document.getElementById('lookup')?.scrollIntoView({ behavior: 'smooth' });
-          }}
-        >
-          {t.lookupLink}
-        </a>
-      </p>
-      <ol class="bars">
-        {#each reach.bars as bar, i (bar.name)}
-          <li>
-            <code>{bar.name}</code>
-            <span class="track">
-              <span class="bar" style:--reach={(i + 1) / (reach.bars.length + 1)}></span><span
-                class="label"
-              >
-                {bar.label}
-              </span>
-            </span>
-          </li>
-        {/each}
-        <li class="none">
-          <code>{t.none}</code>
-          <span class="track"><span class="bar"></span></span>
-        </li>
-      </ol>
-      <p class="muted">{t.noneAbout}</p>
-    </section>
-  {/if}
-
-  {#each t.sections as section (section.title)}
-    <section>
-      <h2>{section.title}</h2>
-      {#each section.text as text (text)}<p>{text}</p>{/each}
-    </section>
-  {/each}
-  {#if reach}
-    <section>
-      <h2>{t.limitTitle(reach.hops)}</h2>
-      {#each t.limit(reach.hops) as text (text)}<p>{text}</p>{/each}
-    </section>
-  {/if}
-
-  <section>
-    <h2 id="lookup">{t.lookupTitle}</h2>
-    <p>{t.lookupAbout}</p>
-    <Find onchoose={(place: Place) => void look(place)} />
-    {#if lookup && 'refused' in lookup}
-      <p class="warn" role="status">{texts.find.refused(supported)}</p>
-    {:else if lookup}
-      <h3>{t.lookupAt(lookup.place)}</h3>
-      <pre class="block" lang="en">{lookup.lines.join('\n')}</pre>
+{#snippet count(kind: 'reach' | 'limit')}
+  <!-- Read out once, when it is over. -->
+  <div class="count" role="status" aria-busy={demos.now?.kind === kind && !demos.isOver}>
+    {#if demos.now?.kind === kind}
+      {@const { repeated, airtime, collisions } = demos.result}
+      <div>
+        <b>{repeated}</b>
+        {t.demo.repeated(repeated)}
+      </div>
+      <div><b>{t.demo.airtime(airtime)}</b> {t.demo.airtimeAbout}</div>
+      <!-- The ring is as on the map. -->
+      <div class="lost"><b>{collisions}</b> {t.demo.collisions(collisions)}</div>
+      {#if demos.other}
+        {@const { repeated, airtime, collisions } = demos.other}
+        <div>
+          {t.demo.other(otherOf(demos.now), repeated, t.demo.airtime(airtime), collisions)}
+        </div>
+      {/if}
+      {#if demos.abroad.length > 0}
+        <div>{t.demo.abroad(texts.list(demos.abroad))}</div>
+      {/if}
     {/if}
-  </section>
+  </div>
+{/snippet}
 
+{#snippet going()}
+  <div class="count" role="status" aria-busy={demos.now?.kind === 'trip' && !demos.isOver}>
+    {#if demos.now?.kind === 'trip' && demos.going}
+      {@const { hops, of, end } = demos.going}
+      <div><b>{hops}</b> {t.demo.hops(of)}</div>
+      {#if end}
+        <div class:lost={end === 'lost'}><b>{t.demo[end]}</b></div>
+      {/if}
+    {/if}
+  </div>
+{/snippet}
+
+{#snippet choice(name: string, demo: Demo, isOn: boolean)}
+  <button
+    class="small"
+    disabled={!demos.isReady}
+    aria-pressed={isOn}
+    onclick={(event) => {
+      void play(demo, event);
+    }}
+  >
+    {name}
+  </button>
+{/snippet}
+
+{#snippet bar(region: string | null, share: number, label: string)}
+  <li>
+    <button
+      class:none={region === null}
+      disabled={!demos.isReady}
+      aria-pressed={demos.now?.kind === 'reach' && demos.now.region === region}
+      onclick={(event) => {
+        void play({ kind: 'reach', region }, event);
+      }}
+    >
+      <code>{region ?? t.none}</code>
+      <span class="track">
+        <span class="bar" style:--reach={share}></span>
+        {#if label}<span class="label">{label}</span>{/if}
+      </span>
+    </button>
+  </li>
+{/snippet}
+
+<button
+  class="link back"
+  onclick={() => {
+    onclose();
+  }}
+>
+  {pageTexts.back}
+</button>
+<h1 tabindex="-1">{t.title}</h1>
+{#each t.intro as text (text)}<p class="lead">{text}</p>{/each}
+
+{#if told}
+  <section class="reach">
+    <h2>{t.reach}</h2>
+    <p class="muted">
+      {t.reachFor(told.place)}
+    </p>
+    <div class="demo">
+      <ol class="bars">
+        {#each told.bars as { name, label }, i (name)}
+          {@render bar(name, (i + 1) / (told.bars.length + 1), label)}
+        {/each}
+        {@render bar(null, 1, '')}
+      </ol>
+      {@render count('reach')}
+    </div>
+    <p class="muted">{t.noneAbout}</p>
+  </section>
+{/if}
+
+<section>
+  <h2>{t.cooperationTitle}</h2>
+  {#each t.cooperation as text (text)}<p>{text}</p>{/each}
+  {#if told}
+    {@const now = demos.now?.kind === 'trip' ? demos.now : null}
+    <div class="demo">
+      <p>
+        {t.demo.trip(told.place, told.friend)}
+      </p>
+      <div class="choices">
+        {@render choice(
+          t.demo.scoped,
+          { kind: 'trip', hasRegions: true },
+          now?.hasRegions === true,
+        )}
+        {@render choice(
+          t.demo.unscoped,
+          { kind: 'trip', hasRegions: false },
+          now?.hasRegions === false,
+        )}
+      </div>
+      {@render going()}
+    </div>
+  {/if}
+</section>
+{#if told}
+  {@const now = demos.now?.kind === 'limit' ? demos.now : null}
   <section>
-    <h2>{t.startTitle}</h2>
-    <p>{t.start}</p>
-    <div class="tasks">
-      <button
-        onclick={() => {
-          onclose('repeater');
-        }}
-      >
-        {texts.start.new}
-      </button>
-      <button
-        onclick={() => {
-          onclose('existing');
-        }}
-      >
-        {texts.start.existing}
-      </button>
-      <button
-        onclick={() => {
-          onclose('companion');
-        }}
-      >
-        {texts.start.companion}
-      </button>
+    <h2>{t.limitTitle(told.hops)}</h2>
+    <p>{t.limit(told.hops)}</p>
+    <div class="demo">
+      <p>{t.demo.limit}</p>
+      <div class="choices">
+        {@render choice(
+          t.demo.limited,
+          { kind: 'limit', isLimited: true },
+          now?.isLimited === true,
+        )}
+        {@render choice(
+          t.demo.unlimited,
+          { kind: 'limit', isLimited: false },
+          now?.isLimited === false,
+        )}
+      </div>
+      {@render count('limit')}
     </div>
   </section>
-  <button
-    class="link back"
-    onclick={() => {
-      onclose();
-    }}
-  >
-    {pageTexts.back}
-  </button>
 {/if}
+
+<section>
+  <h2>{t.startTitle}</h2>
+  <p>{t.start}</p>
+  <div class="tasks">
+    <button
+      onclick={() => {
+        onclose('repeater');
+      }}
+    >
+      {texts.start.new}
+    </button>
+    <button
+      onclick={() => {
+        onclose('existing');
+      }}
+    >
+      {texts.start.existing}
+    </button>
+    <button
+      onclick={() => {
+        onclose('companion');
+      }}
+    >
+      {texts.start.companion}
+    </button>
+  </div>
+</section>
+<button
+  class="link back"
+  onclick={() => {
+    onclose();
+  }}
+>
+  {pageTexts.back}
+</button>
 
 <style>
   .back {
@@ -201,15 +287,6 @@
     font-size: 1.75rem;
     line-height: 1.15;
     letter-spacing: -0.015em;
-  }
-  a {
-    color: var(--accent);
-    font-weight: 600;
-    text-decoration: none;
-  }
-  .again {
-    justify-self: start;
-    margin-bottom: 12px;
   }
   .lead {
     font-size: 0.9375rem;
@@ -237,12 +314,19 @@
   }
   .bars {
     display: grid;
-    gap: 6px;
-    margin: 12px 0;
+    gap: 2px;
+    margin: 12px -10px 4px;
     padding: 0;
     list-style: none;
   }
-  .bars li {
+  /* The whole line is pressed. */
+  .bars button {
+    width: 100%;
+    min-height: 40px;
+    padding: 0 10px;
+    border-color: transparent;
+    border-radius: 10px;
+    text-align: left;
     display: grid;
     grid-template-columns: 5.5em 1fr;
     gap: 12px;
@@ -269,11 +353,6 @@
     color: var(--muted);
   }
   /* No region: on past every one, not stopping. */
-  .none {
-    margin-top: 6px;
-    padding-top: 10px;
-    border-top: 1px solid var(--line);
-  }
   .none code {
     color: var(--muted);
   }
@@ -285,12 +364,44 @@
       repeating-linear-gradient(-60deg, var(--accent) 0 2px, transparent 2px 6px);
     mask: linear-gradient(90deg, #000 85%, transparent);
   }
-  .block {
-    overflow-x: auto;
-    padding: 12px;
-    border-radius: 10px;
-    background: color-mix(in srgb, var(--paper) 70%, transparent);
-    font-size: 0.8125rem;
+  /* Before the map is there it is a picture still. */
+  .bars button:disabled {
+    opacity: 1;
+    cursor: default;
+  }
+  .demo button[aria-pressed='true'] {
+    border-color: var(--accent);
+    background: var(--soft);
+  }
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .demo {
+    scroll-margin-block: 8px;
+  }
+  /* A line each, so that nothing moves as they go up. */
+  .count {
+    margin-bottom: 14px;
+    color: var(--muted);
+    font-size: 0.875rem;
+    line-height: 1.55;
+  }
+  .lost::before {
+    content: '';
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: 6px;
+    border: 2px solid var(--collision);
+    border-radius: 50%;
+  }
+  .count b {
+    color: var(--ink);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
   .tasks {
     display: grid;

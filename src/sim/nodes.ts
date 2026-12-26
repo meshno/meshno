@@ -20,30 +20,12 @@ export interface MadeNode {
   scopes?: string[];
 }
 
-/** What the story of `Why regions` tells in a country (UI-90), as its file and the mesh have it. */
-export interface MadeStory {
-  country: string;
-  /** Where it begins, the companion there, and the region of its message. */
-  place: string;
-  companion: number;
-  region: string;
-  /** The repeater that stops the most of a message to a region when it does not carry it. */
-  gap: { region: string; node: number };
-}
-
 /** Made by `tools/nodes.ts`. */
 export interface MadeNodes {
   nodes: MadeNode[];
   /** Two nodes' places in the list, and what the land takes between them, dB. */
   losses: [number, number, number][];
-  stories: MadeStory[];
 }
-
-/** A mesh in which one repeater has no regions. */
-export const withGap = <T extends Pick<MadeNodes, 'nodes'>>(made: T, gap: number): T => ({
-  ...made,
-  nodes: made.nodes.map((node, i) => (i === gap ? { ...node, regions: [] } : node)),
-});
 
 /** Companions like to have it on; a repeater has its country's setting. */
 const COMPANION_MULTI_ACKS = 1;

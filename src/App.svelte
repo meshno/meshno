@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import { PAGES, plan, STEPS, texts, type Page, type Step, type Task } from './app/plan.svelte';
-  import { story } from './app/story.svelte';
+  import { demos } from './app/demo.svelte';
   import type { Place } from './domain/geo';
   import { describePlace } from './domain/names';
   import Logo from './ui/Logo.svelte';
@@ -102,13 +102,11 @@
   const isNarrow = $derived(width <= 720);
   /** Always raised: `About` is only read, and a phone on its side has no room for less. */
   const isFull = $derived(height < 500 || plan.page === 'about');
-  /** The story of `Why regions`, whose card is small, as the map tells it (UI-90). */
-  const isTold = $derived(plan.page === 'why' && story.isOn);
-  /** Playing, it is a caption at the foot of the map, without the head. */
-  const isMovie = $derived(isTold && story.isMovie);
+  /** Read beside its map (UI-90): its content scrolls where it is, and only its head moves the sheet. */
+  const isRead = $derived(plan.page === 'why');
   /** A task's first screen, where the map shows above a sheet as high as its content (UI-03). */
   const isFirst = $derived(
-    !plan.isExploring && (isTold || ['start', 'find', 'connect'].includes(plan.step)),
+    !plan.isExploring && !isRead && ['start', 'find', 'connect'].includes(plan.step),
   );
   /** How much of the window a phone's sheet takes (UI-03). */
   const resting = $derived(isFirst ? 0.8 : 0.56);
@@ -123,10 +121,11 @@
   );
   /** 640 px for the pages and a running repeater's review and update, 600 for sending, else 500 (UI-02). */
   const cardWidth = $derived(
-    isMovie
-      ? 720
-      : isTold || plan.isExploring
-        ? 440
+    plan.isExploring
+      ? 440
+      : // With its demos on the map, never more than half of a small window.
+        isRead
+        ? Math.min(640, Math.max(width / 2, 400))
         : plan.page || plan.step === 'review' || (plan.task === 'existing' && plan.step === 'send')
           ? 640
           : plan.step === 'send'
@@ -137,9 +136,7 @@
     isNarrow
       ? // A raised sheet covers the map for a while: what is brought into view is above a low one.
         { top: 0, right: 0, bottom: fits ? cardHeight : height * Math.min(share, 0.56), left: 0 }
-      : isMovie
-        ? { top: 0, right: 0, bottom: cardHeight + 40, left: 0 }
-        : { top: 0, right: 0, bottom: 0, left: cardWidth + 40 },
+      : { top: 0, right: 0, bottom: 0, left: cardWidth + 40 },
   );
   $effect(() => {
     if (fits && cardHeight > 0) fitHeight = cardHeight;
@@ -192,6 +189,10 @@
     pageBefore = plan.page;
     isRaised = plan.page === null && wasRaised;
   });
+  // A demo is seen on the map (UI-90).
+  $effect(() => {
+    if (demos.now) isRaised = false;
+  });
   $effect(() => {
     if (plan.step === before) return;
     const was = before;
@@ -236,7 +237,7 @@
   // same swipe goes on to scroll what is in it (UI-03).
   $effect(() => {
     const element = card;
-    if (!element || !isNarrow || isFull || isMovie) return;
+    if (!element || !isNarrow || isFull) return;
     let start: {
       x: number;
       y: number;
@@ -269,7 +270,8 @@
         if (Math.hypot(dx, dy) < SLOP) return;
         const isUpright = Math.abs(dy) > Math.abs(dx);
         isMine =
-          isUpright && (start.isOnHead || (dy < 0 && !isRaised) || (dy > 0 && start.isAtTop));
+          isUpright &&
+          (start.isOnHead || (!isRead && ((dy < 0 && !isRaised) || (dy > 0 && start.isAtTop))));
       }
       if (!isMine) return;
       event.preventDefault();
@@ -347,7 +349,6 @@
   class:narrow={isNarrow}
   class:dragged={dragged !== null}
   class:fits
-  class:movie={isMovie}
   style:height={!isNarrow || fits
     ? null
     : dragged === null
@@ -358,7 +359,7 @@
   bind:offsetHeight={cardHeight}
   {@attach morph}
 >
-  <header class:start={isStart} class:gone={isMovie} inert={isMovie}>
+  <header class:start={isStart}>
     <div class="bar">
       <!-- The start has its own, with its picture. -->
       <button
@@ -470,7 +471,7 @@
     inert={isStart && !isSaying}
     aria-hidden={isStart && !isSaying}
   >
-    <div class="body" class:still={isNarrow && !isRaised && !isFull} bind:this={body}>
+    <div class="body" class:still={isNarrow && !isRaised && !isFull && !isRead} bind:this={body}>
       {#if plan.failed}
         <p class="warn" role="alert">
           {t.failed}
@@ -587,14 +588,6 @@
     header > ol {
       animation: show 0.26s var(--ease) both;
     }
-  }
-  main.movie:not(.narrow) {
-    inset: auto auto 24px 50%;
-    max-width: calc(100vw - 40px);
-    transform: translateX(-50%);
-  }
-  main.movie > header {
-    display: none;
   }
   main.fits {
     max-height: 80dvh;

@@ -10,8 +10,8 @@ export default defineConfig({
   reporter: 'list',
   // GitHub's machines are slow, and have few cores.
   ...(process.env.CI && { workers: '100%', retries: 1 }),
-  // The map is drawn without a graphics card, which is slow.
-  timeout: 60_000,
+  // The map is drawn without a graphics card, which is slow, and on GitHub's machines slower still.
+  timeout: process.env.CI ? 180_000 : 60_000,
   expect: { timeout: 10_000 },
   use: { baseURL: URL, trace: 'retain-on-failure' },
   projects: [

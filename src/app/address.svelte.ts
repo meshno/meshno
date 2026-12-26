@@ -156,13 +156,17 @@ class Address {
     plan.channelRegions = link.channelRegions;
     if (link.at && !(await plan.put(link.at))) throw new Error('not loaded');
     const step: Step = link.at ? plan.firstStep : plan.task === 'existing' ? 'connect' : 'find';
-    // Opened at its task, not behind a page (UI-23).
-    plan.page = null;
-    const url = new URL(location.href);
-    // Rewritten only where there was a page: `?lab` stays as it is written.
-    const hadPage = url.searchParams.has('p');
-    url.searchParams.delete('p');
-    history.replaceState({ step }, '', hadPage ? url : location.href);
+    // Opened at its task, not behind a page (UI-23), but for a link to a country's (UI-92).
+    const { searchParams } = new URL(location.href);
+    const isCountry =
+      plan.page === 'countries' && (searchParams.has('country') || searchParams.has('tab'));
+    if (isCountry) {
+      history.replaceState({ step, page: plan.page }, '');
+    } else {
+      plan.page = null;
+      // Rewritten only where there was a page: `?lab` stays as it is written.
+      history.replaceState({ step }, '', searchParams.has('p') ? plan.urlOf(null) : location.href);
+    }
     plan.show(step);
   }
 }

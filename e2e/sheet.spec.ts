@@ -88,7 +88,8 @@ test('About scrolls at the first swipe, however short, and leaves the start as i
   await page.waitForTimeout(600);
   const start = await share(page);
   await page.getByRole('link', { name: 'About' }).click();
-  await expect.poll(() => share(page)).toBeCloseTo(0.95, 1);
+  // At rest, not still on its way up.
+  await expect.poll(() => share(page)).toBeCloseTo(0.95, 2);
   const body = page.locator('main .body');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await swipe(page, [200, 700], [200, 620]);

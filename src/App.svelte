@@ -28,9 +28,7 @@
 
   /** Back to the configurator as it was, or to a task (UI-90); Back still finds the page. */
   function closePage(task?: Task): void {
-    const url = new URL(location.href);
-    url.searchParams.delete('p');
-    history.pushState({ step: plan.step }, '', url);
+    history.pushState({ step: plan.step }, '', plan.urlOf(null));
     plan.page = null;
     if (!task) return;
     if (plan.step === 'start') {

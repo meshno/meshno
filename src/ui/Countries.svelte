@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { address } from '../app/address.svelte';
   import { fileUrlOf, loader, plan, say, type Task } from '../app/plan.svelte';
   import { atlas } from '../app/atlas.svelte';
   import type { CountryFile } from '../domain/country';
@@ -20,7 +21,9 @@
   /** Not an id: those are two letters. */
   const COMPARE = 'compare';
   const TABS = ['regions', 'names', 'channels', 'settings', 'about'] as const;
-  let tab = $state<(typeof TABS)[number]>('regions');
+  /** What a link asks for; what is not one of ours is as if left out. */
+  const asked = new URLSearchParams(location.search);
+  let tab = $state(TABS.find((one) => one === asked.get('tab')) ?? 'regions');
 
   let files = $state.raw<CountryFile[]>([]);
   $effect(() => {
@@ -29,8 +32,10 @@
     });
   });
 
-  let chosen = $state<string | null>(null);
-  let isComparing = $state(false);
+  let chosen = $state(asked.get('country'));
+  let isComparing = $state(asked.get('country') === COMPARE);
+  /** The country chosen is the pin's. */
+  let isPins = $state(false);
   /** The reader's: chosen, else the plan's, else by their language, else the first. */
   const file = $derived.by(() => {
     const own = chosen ?? plan.location?.country.file.id;
@@ -40,6 +45,16 @@
       files.find(({ languages }) => languages[0] === language) ??
       files[0]
     );
+  });
+
+  // What is shown is in the address, to be linked, but not a country known from a place (LINK-10).
+  $effect(() => {
+    if (!file || plan.page !== 'countries' || address.opening !== null) return;
+    const isPlaces = isPins || (chosen !== file.id && plan.location !== null);
+    const shown = isComparing
+      ? { country: COMPARE }
+      : { ...(!isPlaces && { country: file.id }), ...(tab !== 'regions' && { tab }) };
+    history.replaceState(history.state, '', plan.urlOf('countries', shown));
   });
 
   const settings = $derived(file && resolveSettings(file, loader.defaults));
@@ -76,6 +91,7 @@
       isComparing = id === COMPARE;
       // A pin holds on to its country.
       atlas.unpin();
+      isPins = false;
       if (!isComparing) chosen = id;
     }}
   />
@@ -107,6 +123,7 @@
         {onstart}
         oncountry={(id: string) => {
           chosen = id;
+          isPins = true;
         }}
       />
     {:else if tab === 'names'}

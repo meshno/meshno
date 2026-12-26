@@ -262,7 +262,7 @@ test('Countries says what each has chosen, its own marked, and who agreed (UI-92
   await page.goto('/?p=about');
   await page.getByRole('link', { name: /What each country has chosen/ }).click();
   await expect(page.getByRole('heading', { name: 'Countries', level: 1 })).toBeVisible();
-  expect(new URL(page.url()).search).toBe('?p=countries');
+  await expect(page).toHaveURL(/\?p=countries&country=[a-z]{2}$/);
   await page.getByRole('tab', { name: 'Settings' }).click();
   const row = (name: string) => page.locator('dl > div').filter({ hasText: name });
   await page.getByText('Denmark', { exact: true }).first().click();
@@ -385,6 +385,71 @@ test('Countries follows a place into another country, and compares them (UI-92, 
   await expect(page.getByText('Frequency')).toHaveCount(0);
   await page.getByRole('button', { name: 'Show what is the same too' }).click();
   await expect(page.getByText('Frequency')).toBeVisible();
+});
+
+test('Countries is linked by country and tab (UI-92)', async ({ page }) => {
+  await page.goto('/?p=countries&country=fi&tab=channels');
+  await expect(page.getByRole('radio', { name: 'Finland' })).toBeChecked();
+  await expect(page.getByRole('tab', { name: 'Channels' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  // What is chosen is in the address, and opens the same again.
+  await page.getByText('Denmark', { exact: true }).first().click();
+  await page.getByRole('tab', { name: 'Settings' }).click();
+  await expect(page).toHaveURL(/\?p=countries&country=dk&tab=settings$/);
+  await page.reload();
+  await expect(page.getByRole('radio', { name: 'Denmark' })).toBeChecked();
+  await expect(page.getByRole('tab', { name: 'Settings' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  // Another page has none of it, and Back finds it.
+  await page.getByRole('link', { name: 'About', exact: true }).click();
+  await expect(page).toHaveURL(/\?p=about$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\?p=countries&country=dk&tab=settings$/);
+  await expect(page.getByRole('radio', { name: 'Denmark' })).toBeChecked();
+  await page.getByText('Compare', { exact: true }).click();
+  await expect(page).toHaveURL(/\?p=countries&country=compare$/);
+  await page.reload();
+  await expect(page.getByRole('radio', { name: 'Compare' })).toBeChecked();
+  await page
+    .getByRole('button', { name: /Back to the configurator/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/$/);
+  // One it does not know is as if left out.
+  await page.goto('/?p=countries&country=nowhere&tab=none');
+  await expect(page).toHaveURL(/\?p=countries&country=[a-z]{2}$/);
+});
+
+test('Countries tells no country of a place, and opens over a plan (UI-92, LINK-10)', async ({
+  page,
+}) => {
+  const plan = '#link=1&task=repeater&at=60.39750,5.32450';
+  await page.goto(`/${plan}`);
+  await expect(page.getByRole('button', { name: 'Yes, it stands here' })).toBeVisible();
+  await page.getByRole('link', { name: 'Countries' }).click();
+  await expect(page.getByRole('radio', { name: 'Norway' })).toBeChecked();
+  await page.getByRole('tab', { name: 'Names' }).click();
+  await expect(page).toHaveURL(/\?p=countries&tab=names#link/);
+  await page.goto('about:blank');
+  await page.goto(`/?p=countries&country=se${plan}`);
+  await expect(page.getByRole('radio', { name: 'Sweden' })).toBeChecked();
+  await page
+    .getByRole('button', { name: /Back to the configurator/ })
+    .first()
+    .click();
+  await expect(page.getByRole('button', { name: 'Yes, it stands here' })).toBeVisible();
+  // A pin over the border.
+  await page.goto('about:blank');
+  await page.goto('/?p=countries&country=no');
+  await expect(page.getByRole('heading', { name: 'All regions of Norway' })).toBeVisible();
+  await page.getByRole('combobox').fill('55.6050, 13.0038');
+  await page.getByRole('option').getByRole('button').click();
+  await expect(page.getByRole('radio', { name: 'Sweden' })).toBeChecked();
+  await expect(page).toHaveURL(/\?p=countries$/);
 });
 
 test('Countries says how repeaters are named, and which channels there are (UI-94)', async ({

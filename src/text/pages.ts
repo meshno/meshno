@@ -411,7 +411,21 @@ export const pageTexts = {
       'The delays by how many neighbours a repeater hears. A new one starts at the first row and is tuned where it stands.',
     community: 'Where to ask',
     wrong: 'Something wrong?',
-    wrongAbout: 'If this is not what your country has agreed on, tell us.',
+    wrongAbout: 'If this is not what your country has agreed on, tell us, or correct it yourself.',
+    report: 'Report it on GitHub',
+    reportAbout: 'In your own words. It takes an account there.',
+    reportUrl: (source: string, country: string, part: string) =>
+      `${source}/issues/new?${new URLSearchParams({
+        template: 'correction.yml',
+        title: `${country}, ${part}: `,
+        country,
+      }).toString()}`,
+    correct: 'Correct it in the editor',
+    correctAbout:
+      'The easiest way: change what is wrong in a form, and send it to us by email or on GitHub.',
+    editFile: (file: string) => `Edit ${file} on GitHub`,
+    editFileAbout: 'For who knows JSON and pull requests.',
+    changes: 'See what has changed',
     mail: (address: string, country: string, part: string) =>
       `${address}?subject=${encodeURIComponent(`MeshNO: ${country}, ${part}`)}`,
     raw: 'The whole file, for making one for another country:',

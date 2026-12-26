@@ -21,6 +21,25 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run check
+      # A country's file changed on GitHub's own page cannot bring the recorded lists with it: what
+      # would change in them is shown, for whoever reviews it to read and record.
+      - if: failure() && github.event_name == 'pull_request'
+        run: |
+          npx vitest run -u tools/site.test.ts > recorded.log 2>&1 || true
+          {
+            if git diff --quiet; then
+              echo 'The recorded lists are as they should be. What failed is in the log above.'
+            else
+              echo '### What this changes in the recorded lists'
+              echo
+              echo 'Lines with `-` go, and lines with `+` come. If it is what you meant, there is nothing'
+              echo 'more to do: whoever reviews it records it, with `npx vitest run -u`.'
+              echo
+              echo '~~~diff'
+              git diff --unified=0 -- . ':!countries/nodes.json' | head -c 200000
+              echo '~~~'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site

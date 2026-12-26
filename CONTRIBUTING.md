@@ -27,8 +27,14 @@ you did not. The rules for the code are in the [README](README.md).
 ## Correct a country
 
 What a country has chosen is in `countries/<id>.json`: its regions, names, channels, settings and links.
-`npm run dev` and `/countries/editor.html` open it in an editor. The schema,
-`countries/country.schema.json`, says what each part means.
+The schema, `countries/country.schema.json`, says what each part means.
+
+**In the browser**, with nothing to install: under `Something wrong?` on the country's page of the
+site, `Correct it in the editor` opens the file as a form, says what is not valid, and leads you to a pull
+request. If the check then fails on the recorded lists in `test/`, its summary shows what would change
+in them; if that is what you meant, we record it.
+
+**In a copy of the repository**, `npm run dev` and `/countries/editor.html` open the same editor.
 
 - Every setting and distance has a `source`. Say where the new value comes from.
 - These files are what a country's community has agreed on. Link to where it was discussed, or ask

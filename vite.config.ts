@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig } from 'vitest/config';
 
@@ -32,13 +33,33 @@ const withoutUnused = {
   },
 };
 
+const PLEX = 'node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin';
+/** The editor of the country files, beside the site as it is in the repository, and its type (UI-99). */
+const countryEditor = {
+  name: 'country-editor',
+  apply: 'build' as const,
+  generateBundle(this: {
+    emitFile: (file: { type: 'asset'; fileName: string; source: Uint8Array }) => string;
+  }) {
+    for (const [name, from] of [
+      ['editor.html', 'countries/editor.html'],
+      ['plex-400.woff2', `${PLEX}-400-normal.woff2`],
+      ['plex-600.woff2', `${PLEX}-600-normal.woff2`],
+    ] as const) {
+      const source = readFileSync(new URL(from, import.meta.url));
+      this.emitFile({ type: 'asset', fileName: `countries/${name}`, source });
+    }
+  },
+};
+
 export default defineConfig({
   // Relative, so that one build runs at the root and as a preview below it.
   base: './',
-  plugins: [svelte({ configFile: false })],
+  plugins: [svelte({ configFile: false }), countryEditor],
   css: { postcss: { plugins: [withoutUnused] } },
   // Country files are fetched when a place needs them, never inlined in the first paint, however
   // small: LabLand's are a few kB (README, "Budgets").
   build: { assetsInlineLimit: (path) => (path.includes('/countries/') ? false : undefined) },
-  test: { include: ['{src,tools}/**/*.test.ts'] },
+  // GitHub's machines are slow, and some tests work through a whole country.
+  test: { include: ['{src,tools}/**/*.test.ts'], testTimeout: 30_000 },
 });

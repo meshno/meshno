@@ -1,4 +1,5 @@
 // `Why regions` and `About`: cards over the map that keep the plan (UI-23, UI-90, UI-91).
+import { readFileSync } from 'node:fs';
 import { expect, test } from './site';
 
 const LINK = 'link=1&task=repeater&name=Skuteviken&at=60.39750,5.32450';
@@ -276,7 +277,10 @@ test('Countries says what each has chosen, its own marked, and who agreed (UI-92
   await page.getByRole('tab', { name: 'Settings' }).press('ArrowRight');
   await expect(page.getByRole('tab', { name: 'About' })).toBeFocused();
   await expect(page.getByRole('heading', { name: 'Where to ask' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'no.json' })).toHaveAttribute('href', /no.*\.json$/);
+  await expect(page.getByRole('link', { name: 'no.json', exact: true })).toHaveAttribute(
+    'href',
+    /no.*\.json$/,
+  );
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'About MeshNO' })).toBeVisible();
 });
@@ -474,4 +478,269 @@ test('Countries says how repeaters are named, and which channels there are (UI-9
     'aria-pressed',
     'true',
   );
+});
+
+test('Countries leads to GitHub, for its country and part (UI-99)', async ({ page }) => {
+  await page.goto('/?p=countries&country=fi&tab=channels');
+  const link = (name: RegExp) => page.getByRole('link', { name });
+  const report = new URL((await link(/Report it on GitHub/).getAttribute('href')) ?? '');
+  expect(report.searchParams.get('template')).toBe('correction.yml');
+  expect(report.searchParams.get('title')).toBe('Finland, Channels: ');
+  expect(report.searchParams.get('country')).toBe('Finland');
+  await expect(link(/Edit fi.json/)).toHaveAttribute('href', /\/edit\/main\/countries\/fi\.json$/);
+  await expect(link(/what has changed/)).toHaveAttribute('href', /\/commits\/main\/countries\/fi/);
+  await expect(link(/Correct it/)).toHaveAttribute(
+    'href',
+    'countries/editor.html?country=fi&tab=channels',
+  );
+  await expectFits(page);
+});
+
+const sideways = (page: import('@playwright/test').Page): Promise<number> =>
+  page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+const fileOf = (name: string): string => readFileSync(`countries/${name}`, 'utf8');
+/** The editor, with the files of the repository as those on GitHub, but for what is changed in them. */
+async function openEditor(
+  page: import('@playwright/test').Page,
+  search: string,
+  changed: Record<string, string> = {},
+): Promise<void> {
+  await page.route('https://raw.githubusercontent.com/meshno/meshno/main/countries/**', (route) => {
+    const name = route.request().url().split('/countries/').at(-1) ?? '';
+    return route.fulfill({
+      body: changed[name] ?? fileOf(name),
+      headers: { 'access-control-allow-origin': '*' },
+    });
+  });
+  await page.goto(`/countries/editor.html${search}`);
+  await expect(page.getByText('No problems')).toBeVisible();
+}
+
+test('the editor takes the newest from GitHub, and writes it as it was laid out (UI-99)', async ({
+  page,
+}) => {
+  await openEditor(page, '?country=fi');
+  const pick = page.getByRole('combobox', { name: 'Country' });
+  await expect(pick).toHaveValue('fi');
+  await expect(page.getByRole('button', { name: 'Propose' })).toBeDisabled();
+  const ids = await pick
+    .locator('option')
+    .evaluateAll((all) => all.map((one) => one.getAttribute('value') ?? ''));
+  expect(ids).not.toContain('xl');
+  await page.getByText('More', { exact: true }).click();
+  await expect(page.getByRole('button', { name: 'New country' })).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Escape');
+  await page.getByRole('tab', { name: 'JSON' }).click();
+  for (const id of ids) {
+    await pick.selectOption(id);
+    expect(await page.locator('pre').textContent()).toBe(fileOf(`${id}.json`));
+  }
+});
+
+test('the editor proposes a change, with what it was, what it is and why (UI-99)', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await openEditor(page, '?country=fi&tab=settings');
+  const pasted = () => page.evaluate(() => navigator.clipboard.readText());
+  // One that Finland leaves as it is for every country, and one it has chosen.
+  await page.getByRole('button', { name: 'Choose Hop limit, adverts' }).click();
+  const value = page.locator('#f-settings-floodMaxAdvert-value');
+  await expect(value).toBeFocused();
+  await value.fill('99');
+  await expect(page.getByText('must be 64 or less').first()).toBeVisible();
+  await value.fill('4');
+  await page.locator('#f-settings-floodMaxAdvert-source').fill('https://meshcore.fi/');
+  await page.locator('#f-settings-loopDetect-value').selectOption('strict');
+  await expect(page.getByText('No problems')).toBeVisible();
+  await page.getByRole('button', { name: 'Propose (2)' }).click();
+  await expect(page.getByRole('row').filter({ hasText: 'Loop detection' })).toContainText('strict');
+  await expect(page.getByRole('link', { name: 'Open fi.json on GitHub' })).toHaveAttribute(
+    'href',
+    'https://github.com/meshno/meshno/edit/main/countries/fi.json',
+  );
+  await page.getByLabel('Where does the change come from?').fill('Agreed at meshcore.fi');
+  await page.getByRole('button', { name: 'Copy the description' }).click();
+  await expect.poll(pasted).toContain('| Settings › Loop detection › Value | moderate | strict |');
+  expect(await pasted()).toContain('Agreed at meshcore.fi');
+
+  // Put back, nothing of it is left in the file.
+  await page.getByRole('button', { name: /Put back .*Hop limit, adverts/ }).click();
+  await page.getByRole('button', { name: 'Copy the file' }).last().click();
+  await expect
+    .poll(pasted)
+    .toBe(
+      fileOf('fi.json').replace(
+        '"loopDetect": {"value": "moderate"',
+        '"loopDetect": {"value": "strict"',
+      ),
+    );
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+});
+
+test('the editor keeps what was changed, over a file that has changed since (UI-99)', async ({
+  page,
+}) => {
+  await openEditor(page, '?country=fi&tab=settings');
+  const loop = page.locator('#f-settings-loopDetect-value');
+  await loop.selectOption('strict');
+  await page.locator('#f-settings-dutyCycle-value').fill('5');
+  await page.reload();
+  await expect(page.getByText('Your changes from last time are back: Finland.')).toBeVisible();
+  await expect(loop).toHaveValue('strict');
+
+  await page.unrouteAll();
+  const newer = fileOf('fi.json').replace('"dutyCycle": {"value": 10', '"dutyCycle": {"value": 8');
+  await openEditor(page, '?country=fi&tab=settings', { 'fi.json': newer });
+  await expect(page.getByText(/left as it is there: Finland: settings › dutyCycle/)).toBeVisible();
+  await expect(loop).toHaveValue('strict');
+  await expect(page.locator('#f-settings-dutyCycle-value')).toHaveValue('8');
+  await page.getByRole('button', { name: 'Propose (1)' }).click();
+  await page.getByRole('button', { name: 'Put everything back' }).click();
+  await expect(page.getByText('Nothing is changed yet')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('No problems')).toBeVisible();
+  await expect(page.getByText('Your changes from last time')).toHaveCount(0);
+});
+
+test('the editor finds a field, and offers what it can be (UI-99)', async ({ page }) => {
+  await openEditor(page, '?country=fi&tab=names');
+  await expect(page.getByText(/^Reads as: FI-‹postcode, or kunta› Kallio$/)).toBeVisible();
+  const find = page.getByRole('searchbox', { name: 'Find a field' });
+  await find.fill('hop limit adverts');
+  await page.getByRole('button', { name: 'Settings › Hop limit, adverts' }).click();
+  await expect(page.getByRole('button', { name: 'Choose Hop limit, adverts' })).toBeFocused();
+  // By what it says too, in a list and another language.
+  await find.fill('landskap');
+  await page.locator('#found button').first().click();
+  await expect(page.locator('#f-levels-0-label-sv')).toHaveValue('landskap');
+  // A level and a distance are chosen by name, and a distance may be a number.
+  await find.fill('across the border within');
+  await page.locator('#found button').first().click();
+  const km = page.locator('#f-abroad-km');
+  await expect(km.locator('option:checked')).toHaveText('Abroad, 25 km');
+  await km.selectOption('Another distance');
+  await expect(km).toHaveValue('25');
+  await km.fill('30');
+  await page.locator('#f-place-level').selectOption('maakunta');
+  await expect(page.getByText('No problems')).toBeVisible();
+  await page.getByRole('button', { name: 'Propose (2)' }).click();
+  await expect(page.getByRole('row').filter({ hasText: 'Within' })).toContainText('30');
+});
+
+test('the editor draws what the file says, as it is changed (UI-99, UI-100)', async ({ page }) => {
+  await openEditor(page, '?country=fi&tab=regions');
+  const map = page.locator('figure.map');
+  await expect(map.locator('figcaption')).toHaveText(
+    'Uusimaa is fi-18. Every repeater inside it carries it. So does one within 25 km (medium) of its edge, drawn around it.',
+  );
+  await expect(map.locator('.whole .tile')).toHaveCount(19);
+  const reach = async () => Number(await map.locator('.halo').getAttribute('stroke-width'));
+  const before = await reach();
+  await page.getByRole('button', { name: 'Choose Medium' }).click();
+  await page.locator('#f-distances-medium-value').fill('50');
+  await expect.poll(async () => (await reach()) / before).toBeCloseTo(2, 2);
+  await map.getByRole('button', { name: 'kunta', exact: true }).click();
+  await map.getByRole('combobox', { name: 'Region on the map' }).selectOption('Espoo');
+  await expect(map.locator('figcaption')).toContainText('Espoo is fi-049');
+
+  await page.getByRole('button', { name: 'Channels', exact: true }).click();
+  await page.locator('.nests').getByRole('button', { name: '#bot' }).click();
+  await expect(page.locator('#f-channels-5-name')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await expect(page.locator('.radio')).toContainText('6 minutes of each hour');
+  await expect(page.locator('.band')).not.toHaveClass(/out/);
+  await page.locator('#f-settings-frequency-value').fill('869.64');
+  await expect(page.locator('.radio')).toContainText('Part of it is outside the band.');
+
+  await page.getByRole('combobox', { name: 'Country' }).selectOption('se');
+  await page.getByRole('button', { name: 'Repeater names' }).click();
+  await expect(page.locator('.pieces b')).toHaveText(['SE', '0180', '-', 'Skärholmen']);
+  await expect(page.locator('.naming figcaption')).toContainText('18 of the 23 bytes');
+});
+
+test('the editor says what is worth a look, and writes it all in an email (UI-99)', async ({
+  page,
+}) => {
+  await openEditor(page, '?country=fi&tab=settings');
+  await page.locator('#f-settings-loopDetect-value').selectOption('strict');
+  const look = page.locator('.look');
+  await expect(look).toContainText('do the source and the reason still hold?');
+  await page.locator('#f-settings-frequency-value').fill('869,64');
+  await expect(look).toContainText('part of the signal is outside the band');
+  await page.getByRole('button', { name: /^Propose/ }).click();
+  await page.getByLabel('Where does the change come from?').fill('The chat');
+  const contact = /const CONTACT = '(.+?)'/.exec(fileOf('editor.html'))?.[1] ?? '';
+  expect(readFileSync('src/text/pages.ts', 'utf8')).toContain(`mailto:${contact}'`);
+  const link = page.getByRole('link', { name: 'Send it by email' });
+  const mail = decodeURIComponent((await link.getAttribute('href')) ?? '');
+  for (const part of [
+    contact,
+    'was: 869.618 MHz',
+    'is: 869.64 MHz',
+    'The chat',
+    'outside the band',
+  ])
+    expect(mail).toContain(part);
+});
+
+test('the editor refuses what cannot be, and says an order that changed (UI-99)', async ({
+  page,
+}) => {
+  await openEditor(page, '?country=no&tab=names');
+  const problems = page.locator('.problems');
+  const template = page.locator('#f-naming-template');
+  const was = await template.inputValue();
+  await template.fill('NORGE-LANGT-PREFIKS-{kommune} {place}');
+  await expect(problems).toContainText('leaves no room for a place in the 23 bytes');
+  await page.getByText('More', { exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Copy the file' })).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await template.fill(was);
+
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.locator('#f-radio-band-0').fill('870');
+  await expect(problems).toContainText('must be more than where the band begins');
+  await page.locator('#f-radio-band-0').fill('869.4');
+
+  await page.getByRole('button', { name: 'Regions', exact: true }).click();
+  await page.locator('[data-path="levels/0"] > summary').click();
+  await expect(page.locator('#f-levels-0-id')).toHaveAttribute('readonly', '');
+  await page.getByRole('button', { name: 'Choose Medium' }).click();
+  await page.locator('#f-distances-medium-value').fill('abc');
+  await expect(problems).toContainText('must be a number');
+  await page.getByRole('button', { name: /Back to the usual: 25 km/ }).click();
+
+  await page.getByRole('button', { name: 'Channels', exact: true }).click();
+  await page.locator('[data-path="channels/7"] > summary').click();
+  await page.getByRole('button', { name: /Move Channels › bot up/ }).click();
+  await page.locator('[data-path="channels/0"] > summary').click();
+  await page.getByRole('button', { name: 'Remove Channels › europe' }).click();
+  await page.getByRole('button', { name: /^Propose/ }).click();
+  await expect(page.getByRole('row').filter({ hasText: 'europe' })).toContainText(
+    'and the others in another order',
+  );
+});
+
+test('every part of every country opens in the editor (UI-99)', async ({ page }) => {
+  await openEditor(page, '?country=fi');
+  const pick = page.getByRole('combobox', { name: 'Country' });
+  for (const id of ['no', 'se', 'dk', 'fi']) {
+    await pick.selectOption(id);
+    for (const part of await page.locator('#parts button').all()) {
+      await part.click();
+      await expect(page.locator('.edit .card').first()).toBeVisible();
+      await expect(page.getByText('not a known field')).toHaveCount(0);
+      // Opening one changes nothing.
+      await expect(page.getByRole('button', { name: 'Propose' })).toBeDisabled();
+      expect(await sideways(page)).toBeLessThanOrEqual(0);
+    }
+  }
+});
+
+test('the editor says when GitHub cannot be reached (UI-99)', async ({ page }) => {
+  await page.goto('/countries/editor.html?country=fi');
+  await expect(page.getByRole('alert')).toContainText('Reload the page to try again');
 });

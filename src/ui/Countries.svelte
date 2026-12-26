@@ -57,6 +57,8 @@
     history.replaceState(history.state, '', plan.urlOf('countries', shown));
   });
 
+  const { sourceUrl } = pageTexts.aboutPage;
+  const path = $derived(`countries/${file?.id ?? ''}.json`);
   const settings = $derived(file && resolveSettings(file, loader.defaults));
 
   function onkeydown(event: KeyboardEvent): void {
@@ -225,12 +227,39 @@
   </div>
 
   <h2>{t.wrong}</h2>
-  <p>
-    {t.wrongAbout}
-    <a href={t.mail(pageTexts.aboutPage.contact, say(file.names), t.tabs[tab])}>
-      {pageTexts.aboutPage.email}
-    </a>
-  </p>
+  <p>{t.wrongAbout}</p>
+  <ul>
+    <li>
+      <a
+        href={`countries/editor.html?country=${file.id}&tab=${tab}`}
+        target="_blank"
+        rel="noopener"
+      >
+        {t.correct} →
+      </a>
+      <span class="muted">{t.correctAbout}</span>
+    </li>
+    <li>
+      <a href={t.mail(pageTexts.aboutPage.contact, say(file.names), t.tabs[tab])}>
+        {pageTexts.aboutPage.email}
+      </a>
+    </li>
+    <li>
+      <a href={t.reportUrl(sourceUrl, say(file.names), t.tabs[tab])} target="_blank" rel="noopener">
+        {t.report} →
+      </a>
+      <span class="muted">{t.reportAbout}</span>
+    </li>
+    <li>
+      <a href={`${sourceUrl}/edit/main/${path}`} target="_blank" rel="noopener">
+        {t.editFile(`${file.id}.json`)} →
+      </a>
+      <span class="muted">{t.editFileAbout}</span>
+    </li>
+    <li>
+      <a href={`${sourceUrl}/commits/main/${path}`} target="_blank" rel="noopener">{t.changes} →</a>
+    </li>
+  </ul>
   <p class="muted">
     {t.raw}
     <a href={fileUrlOf(`${file.id}.json`)} target="_blank" rel="noopener">{file.id}.json</a>
@@ -335,7 +364,7 @@
   ul {
     display: grid;
     gap: 6px;
-    margin: 0;
+    margin: 0 0 12px;
     padding: 0;
     list-style: none;
     font-size: 0.875rem;

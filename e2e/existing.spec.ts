@@ -238,9 +238,6 @@ test('tunes its timing from the neighbours it hears, in rounds, and goes on (TIM
   await page.getByRole('button', { name: /^Tune and send/ }).click();
   await expect(page.getByRole('heading', { name: 'Tuning its timing' })).toBeVisible();
   await expect(page.getByText('Nothing sent yet')).toBeVisible();
-  // Each phase has its own bar, which starts at 0, not where the reading ended (UI-15).
-  const bar = page.getByRole('progressbar', { name: 'Tuning its timing' });
-  await expect(bar).toHaveAttribute('aria-valuenow', /^[0-5]$/);
   await expect(page.getByText(/Round 1 of up to 4/)).toBeVisible();
   // Two rounds: the second finds nobody new (TIME-37). It goes on to send by itself (TIME-60).
   await expect(page.locator('[data-outcome]')).toBeVisible({

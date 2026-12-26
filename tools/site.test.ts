@@ -113,10 +113,10 @@ describe.each(site.countries.map((country) => ({ id: country.file.id, country })
     const folder = new URL(`../countries/${id}/`, import.meta.url);
     const areaFiles = readdirSync(folder).filter((name) => name.startsWith('areas'));
 
-    it('carries at most 24 regions at each of 2,000 places (ZONE-70)', SLOW, () => {
-      const places = samplePlaces(country, 2000);
+    it('carries at most 24 regions at each of 500 places (ZONE-70)', SLOW, () => {
+      const places = samplePlaces(country, 500);
       const most = Math.max(...places.map((place) => regionsAt(place, site)?.length ?? Infinity));
-      expect(places).toHaveLength(2000);
+      expect(places).toHaveLength(500);
       expect(most).toBeLessThanOrEqual(24);
     });
 

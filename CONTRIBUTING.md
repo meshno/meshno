@@ -18,7 +18,7 @@ by the way in [SECURITY.md](SECURITY.md).
 2. `npm ci`, and once `npx playwright install chromium`.
 3. `npm run dev` shows the site. With `?simulate` it has a simulated radio (see the [README](README.md)).
 4. Make the change, with its test, and change the chapter in `spec/` that it belongs to.
-5. `npm run check` runs every check; the same runs on the pull request.
+5. `npm run check` runs the checks; the same runs on the pull request. Changed a screen? Run its file in `e2e/` too, as `npx playwright test e2e/sheet.spec.ts`.
 
 One subject for each pull request. Say what it changes and why, and add a picture if it changes what
 people see. If it touches what is sent to a radio, say which radio and firmware you tried it on, or that

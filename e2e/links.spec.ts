@@ -7,7 +7,7 @@ const hash = (page: { url: () => string }): string => new URL(page.url()).hash.s
 
 test(
   'opens a link at its place, and the address follows the plan',
-  { tag: '@wide' },
+  { tag: '@core' },
   async ({ page }) => {
     await page.goto(`/#${LINK}`);
     await expect(page.getByText('Is this where it will stand?')).toBeVisible();

@@ -493,21 +493,31 @@ test('Countries says how repeaters are named, and which channels there are (UI-9
   );
 });
 
-test('Countries leads to GitHub, for its country and part (UI-99)', async ({ page }) => {
-  await page.goto('/?p=countries&country=fi&tab=channels');
-  const link = (name: RegExp) => page.getByRole('link', { name });
-  const report = new URL((await link(/Report it on GitHub/).getAttribute('href')) ?? '');
-  expect(report.searchParams.get('template')).toBe('correction.yml');
-  expect(report.searchParams.get('title')).toBe('Finland, Channels: ');
-  expect(report.searchParams.get('country')).toBe('Finland');
-  await expect(link(/Edit fi.json/)).toHaveAttribute('href', /\/edit\/main\/countries\/fi\.json$/);
-  await expect(link(/what has changed/)).toHaveAttribute('href', /\/commits\/main\/countries\/fi/);
-  await expect(link(/Correct it/)).toHaveAttribute(
-    'href',
-    'countries/editor.html?country=fi&tab=channels',
-  );
-  await expectFits(page);
-});
+test(
+  'Countries leads to GitHub, for its country and part (UI-99)',
+  { tag: '@core' },
+  async ({ page }) => {
+    await page.goto('/?p=countries&country=fi&tab=channels');
+    const link = (name: RegExp) => page.getByRole('link', { name });
+    const report = new URL((await link(/Report it on GitHub/).getAttribute('href')) ?? '');
+    expect(report.searchParams.get('template')).toBe('correction.yml');
+    expect(report.searchParams.get('title')).toBe('Finland, Channels: ');
+    expect(report.searchParams.get('country')).toBe('Finland');
+    await expect(link(/Edit fi.json/)).toHaveAttribute(
+      'href',
+      /\/edit\/main\/countries\/fi\.json$/,
+    );
+    await expect(link(/what has changed/)).toHaveAttribute(
+      'href',
+      /\/commits\/main\/countries\/fi/,
+    );
+    await expect(link(/Correct it/)).toHaveAttribute(
+      'href',
+      'countries/editor.html?country=fi&tab=channels',
+    );
+    await expectFits(page);
+  },
+);
 
 const sideways = (page: import('@playwright/test').Page): Promise<number> =>
   page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -524,30 +534,32 @@ async function openEditor(
   await expect(page.getByText('No problems')).toBeVisible();
 }
 
-test('the editor takes the files beside it, and writes one as it was laid out (UI-99)', async ({
-  page,
-}) => {
-  await openEditor(page, '?country=fi');
-  const pick = page.getByRole('combobox', { name: 'Country' });
-  await expect(pick).toHaveValue('fi');
-  await expect(page.getByRole('button', { name: 'Propose' })).toBeDisabled();
-  const ids = await pick
-    .locator('option')
-    .evaluateAll((all) => all.map((one) => one.getAttribute('value') ?? ''));
-  expect(ids).not.toContain('xl');
-  await page.getByText('More', { exact: true }).click();
-  await expect(page.getByRole('button', { name: 'New country' })).toBeInViewport({ ratio: 1 });
-  await page.keyboard.press('Escape');
-  await page.getByRole('tab', { name: 'JSON' }).click();
-  for (const id of ids) {
-    await pick.selectOption(id);
-    expect(await page.locator('pre').textContent()).toBe(fileOf(`${id}.json`));
-  }
-});
+test(
+  'the editor takes the files beside it, and writes one as it was laid out (UI-99)',
+  { tag: '@core' },
+  async ({ page }) => {
+    await openEditor(page, '?country=fi');
+    const pick = page.getByRole('combobox', { name: 'Country' });
+    await expect(pick).toHaveValue('fi');
+    await expect(page.getByRole('button', { name: 'Propose' })).toBeDisabled();
+    const ids = await pick
+      .locator('option')
+      .evaluateAll((all) => all.map((one) => one.getAttribute('value') ?? ''));
+    expect(ids).not.toContain('xl');
+    await page.getByText('More', { exact: true }).click();
+    await expect(page.getByRole('button', { name: 'New country' })).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Escape');
+    await page.getByRole('tab', { name: 'JSON' }).click();
+    for (const id of ids) {
+      await pick.selectOption(id);
+      expect(await page.locator('pre').textContent()).toBe(fileOf(`${id}.json`));
+    }
+  },
+);
 
 test(
   'the editor proposes a change, with what it was, what it is and why (UI-99)',
-  { tag: '@wide' },
+  { tag: '@core' },
   async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await openEditor(page, '?country=fi&tab=settings');
@@ -644,7 +656,7 @@ test('the editor finds a field, and offers what it can be (UI-99)', async ({ pag
 
 test(
   'the editor draws what the file says, as it is changed (UI-99, UI-100)',
-  { tag: '@wide' },
+  { tag: '@core' },
   async ({ page }) => {
     await openEditor(page, '?country=fi&tab=regions');
     const map = page.locator('figure.map');
@@ -703,59 +715,65 @@ test('the editor says what is worth a look, and writes it all in an email (UI-99
     expect(mail).toContain(part);
 });
 
-test('the editor refuses what cannot be, and says an order that changed (UI-99)', async ({
-  page,
-}) => {
-  await openEditor(page, '?country=no&tab=names');
-  const problems = page.locator('.problems');
-  const template = page.locator('#f-naming-template');
-  const was = await template.inputValue();
-  await template.fill('NORGE-LANGT-PREFIKS-{kommune} {place}');
-  await expect(problems).toContainText('leaves no room for a place in the 23 bytes');
-  await page.getByText('More', { exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Copy the file' })).toBeDisabled();
-  await page.keyboard.press('Escape');
-  await template.fill(was);
+test(
+  'the editor refuses what cannot be, and says an order that changed (UI-99)',
+  { tag: '@core' },
+  async ({ page }) => {
+    await openEditor(page, '?country=no&tab=names');
+    const problems = page.locator('.problems');
+    const template = page.locator('#f-naming-template');
+    const was = await template.inputValue();
+    await template.fill('NORGE-LANGT-PREFIKS-{kommune} {place}');
+    await expect(problems).toContainText('leaves no room for a place in the 23 bytes');
+    await page.getByText('More', { exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Copy the file' })).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await template.fill(was);
 
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.locator('#f-radio-band-0').fill('870');
-  await expect(problems).toContainText('must be more than where the band begins');
-  await page.locator('#f-radio-band-0').fill('869.4');
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await page.locator('#f-radio-band-0').fill('870');
+    await expect(problems).toContainText('must be more than where the band begins');
+    await page.locator('#f-radio-band-0').fill('869.4');
 
-  await page.getByRole('button', { name: 'Regions', exact: true }).click();
-  await page.locator('[data-path="levels/0"] > summary').click();
-  await expect(page.locator('#f-levels-0-id')).toHaveAttribute('readonly', '');
-  await page.getByRole('button', { name: 'Choose Medium' }).click();
-  await page.locator('#f-distances-medium-value').fill('abc');
-  await expect(problems).toContainText('must be a number');
-  await page.getByRole('button', { name: /Back to the usual: 25 km/ }).click();
+    await page.getByRole('button', { name: 'Regions', exact: true }).click();
+    await page.locator('[data-path="levels/0"] > summary').click();
+    await expect(page.locator('#f-levels-0-id')).toHaveAttribute('readonly', '');
+    await page.getByRole('button', { name: 'Choose Medium' }).click();
+    await page.locator('#f-distances-medium-value').fill('abc');
+    await expect(problems).toContainText('must be a number');
+    await page.getByRole('button', { name: /Back to the usual: 25 km/ }).click();
 
-  await page.getByRole('button', { name: 'Channels', exact: true }).click();
-  await page.locator('[data-path="channels/7"] > summary').click();
-  await page.getByRole('button', { name: /Move Channels › bot up/ }).click();
-  await page.locator('[data-path="channels/0"] > summary').click();
-  await page.getByRole('button', { name: 'Remove Channels › europe' }).click();
-  await page.getByRole('button', { name: /^Propose/ }).click();
-  await expect(page.getByRole('row').filter({ hasText: 'europe' })).toContainText(
-    'and the others in another order',
-  );
-});
+    await page.getByRole('button', { name: 'Channels', exact: true }).click();
+    await page.locator('[data-path="channels/7"] > summary').click();
+    await page.getByRole('button', { name: /Move Channels › bot up/ }).click();
+    await page.locator('[data-path="channels/0"] > summary').click();
+    await page.getByRole('button', { name: 'Remove Channels › europe' }).click();
+    await page.getByRole('button', { name: /^Propose/ }).click();
+    await expect(page.getByRole('row').filter({ hasText: 'europe' })).toContainText(
+      'and the others in another order',
+    );
+  },
+);
 
-test('every part of every country opens in the editor (UI-99)', async ({ page }) => {
-  await openEditor(page, '?country=fi');
-  const pick = page.getByRole('combobox', { name: 'Country' });
-  for (const id of ['no', 'se', 'dk', 'fi']) {
-    await pick.selectOption(id);
-    for (const part of await page.locator('#parts button').all()) {
-      await part.click();
-      await expect(page.locator('.edit .card').first()).toBeVisible();
-      await expect(page.getByText('not a known field')).toHaveCount(0);
-      // Opening one changes nothing.
-      await expect(page.getByRole('button', { name: 'Propose' })).toBeDisabled();
-      expect(await sideways(page)).toBeLessThanOrEqual(0);
+test(
+  'every part of every country opens in the editor (UI-99)',
+  { tag: '@core' },
+  async ({ page }) => {
+    await openEditor(page, '?country=fi');
+    const pick = page.getByRole('combobox', { name: 'Country' });
+    for (const id of ['no', 'se', 'dk', 'fi']) {
+      await pick.selectOption(id);
+      for (const part of await page.locator('#parts button').all()) {
+        await part.click();
+        await expect(page.locator('.edit .card').first()).toBeVisible();
+        await expect(page.getByText('not a known field')).toHaveCount(0);
+        // Opening one changes nothing.
+        await expect(page.getByRole('button', { name: 'Propose' })).toBeDisabled();
+        expect(await sideways(page)).toBeLessThanOrEqual(0);
+      }
     }
-  }
-});
+  },
+);
 
 test('the editor says when the files cannot be read (UI-99)', async ({ page }) => {
   await page.route('**/countries/index.json', (route) => route.abort());

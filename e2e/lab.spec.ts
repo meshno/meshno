@@ -23,7 +23,7 @@ test('LabLand gives the bench’s settings, nothing mocked', async ({ page }) =>
   expect(new URL(page.url()).search).toBe('?lab');
 });
 
-test('without ?lab there is no LabLand', async ({ page }) => {
+test('without ?lab there is no LabLand', { tag: '@core' }, async ({ page }) => {
   await page.goto(`/#link=1&task=repeater&${AT}`);
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.getByText('Is this where it will stand?')).toHaveCount(0);

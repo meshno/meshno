@@ -6,7 +6,7 @@ const LINK = `meshcore://channel/add?name=%23bergen&secret=${BERGEN}`;
 
 test(
   'finds the place and gives its channels, with or without regions',
-  { tag: '@wide' },
+  { tag: '@core' },
   async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: /Companion/ }).click();

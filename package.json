@@ -11,7 +11,7 @@
     "bench": "sh tools/bench/run.sh",
     "build": "vitest run && vite build",
     "format": "prettier --write .",
-    "check": "prettier --check . && eslint --max-warnings 0 . && svelte-check --fail-on-warnings && vitest run && vite build && playwright test && sh .githooks/pre-push.test.sh"
+    "check": "prettier --check . && eslint --max-warnings 0 . && svelte-check --fail-on-warnings && vitest run && vite build && playwright test --grep @core && sh .githooks/pre-push.test.sh"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

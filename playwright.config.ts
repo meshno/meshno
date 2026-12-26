@@ -1,5 +1,6 @@
-// The browser tests: each flow, on the built site, as a phone, and those that differ on a wide screen,
-// tagged `@wide`, as a desktop too. Run by `npm run check`, after the build. The map's tiles are not fetched (e2e/site.ts), so no network is needed.
+// The browser tests, on the built site: as a phone, and those that differ on a wide screen, tagged
+// `@wide`, as a desktop too. `npm run check` runs those tagged `@core`, a minute at most; the others are
+// run by hand when what they are about is changed: `npx playwright test e2e/sheet.spec.ts`. The map's tiles are not fetched (e2e/site.ts), so no network is needed.
 import { defineConfig, devices } from '@playwright/test';
 
 const URL = 'http://127.0.0.1:4173';

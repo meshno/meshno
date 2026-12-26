@@ -6,7 +6,7 @@ import { expect, test } from './site';
 
 test(
   'finds a place, names it, shows its regions and gives the commands',
-  { tag: '@wide' },
+  { tag: ['@core', '@wide'] },
   async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: /New repeater/ }).click();
@@ -232,7 +232,7 @@ test('switches task from any screen, as UI-20 says', { tag: '@wide' }, async ({ 
   await expect(page.getByRole('heading', { name: /^Channels for / })).toBeVisible();
 });
 
-test('keeps the budgets of the README, compressed (MAP-80)', () => {
+test('keeps the budgets of the README, compressed (MAP-80)', { tag: '@core' }, () => {
   const folder = 'dist/assets/';
   const names = readdirSync(folder);
   const kB = (...starts: string[]): number =>

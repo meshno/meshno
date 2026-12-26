@@ -80,23 +80,25 @@ test('a swipe up raises it before its content scrolls, and one in a dialog leave
   await expect.poll(() => share(page)).toBeCloseTo(0.95, 1);
 });
 
-test('About scrolls at the first swipe, however short, and leaves the start as it was', async ({
-  page,
-}) => {
-  await page.goto('/');
-  await expect.poll(() => share(page)).toBeGreaterThan(0.5);
-  await page.waitForTimeout(600);
-  const start = await share(page);
-  await page.getByRole('link', { name: 'About' }).click();
-  // At rest, not still on its way up.
-  await expect.poll(() => share(page)).toBeCloseTo(0.95, 2);
-  const body = page.locator('main .body');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await swipe(page, [200, 700], [200, 620]);
-  await expect.poll(() => body.evaluate((element) => element.scrollTop)).toBeGreaterThan(20);
-  await page.goBack();
-  await expect.poll(() => share(page)).toBeCloseTo(start, 1);
-});
+test(
+  'About scrolls at the first swipe, however short, and leaves the start as it was',
+  { tag: '@core' },
+  async ({ page }) => {
+    await page.goto('/');
+    await expect.poll(() => share(page)).toBeGreaterThan(0.5);
+    await page.waitForTimeout(600);
+    const start = await share(page);
+    await page.getByRole('link', { name: 'About' }).click();
+    // At rest, not still on its way up.
+    await expect.poll(() => share(page)).toBeCloseTo(0.95, 2);
+    const body = page.locator('main .body');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await swipe(page, [200, 700], [200, 620]);
+    await expect.poll(() => body.evaluate((element) => element.scrollTop)).toBeGreaterThan(20);
+    await page.goBack();
+    await expect.poll(() => share(page)).toBeCloseTo(start, 1);
+  },
+);
 
 test('one long swipe raises it and goes on to scroll, and a short one raises it', async ({
   page,

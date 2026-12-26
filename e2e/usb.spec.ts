@@ -57,7 +57,7 @@ async function toSend(page: Page): Promise<void> {
 
 test(
   'waits for a password, asks about power, sends and says it is set up',
-  { tag: '@wide' },
+  { tag: '@core' },
   async ({ page }) => {
     const repeater = await plugIn(page, { board: 'Heltec V4 OLED', tx: 22, powerSaving: true });
     await toSend(page);

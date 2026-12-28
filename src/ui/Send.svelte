@@ -3,7 +3,9 @@
   import { plan, texts } from '../app/plan.svelte';
   import { hasSerial } from '../app/serial';
   import { jobFor, sending, shownCommand } from '../app/send.svelte';
-  import { blockFor, type Refusal } from '../domain/commands';
+  import { blockFor, NOT_READ, toPaste, type Refusal } from '../domain/commands';
+  import { COPY_FOR, hasAdvertLoc, NEWEST } from '../domain/firmware';
+  import Choice from './Choice.svelte';
   import Foot from './Foot.svelte';
   import Run from './Run.svelte';
   import Settings from './Settings.svelte';
@@ -16,16 +18,21 @@
   // Here, not in the plan: the commands' code comes with the screens, after the first paint.
   const block = $derived.by(() => {
     if (!plan.place || !plan.isReady) return null;
-    return blockFor(plan.place, plan.site, {
-      changed: plan.changed,
-      limits: plan.limits,
-      part: plan.part,
-      ownerInfo: plan.ownerInfo,
-      adminPassword: plan.adminPassword,
-      custom: plan.custom,
-    });
+    return blockFor(
+      plan.place,
+      plan.site,
+      {
+        changed: plan.changed,
+        limits: plan.limits,
+        part: plan.part,
+        ownerInfo: plan.ownerInfo,
+        adminPassword: plan.adminPassword,
+        custom: plan.custom,
+      },
+      { ...NOT_READ, hasAdvertLoc: hasAdvertLoc(COPY_FOR[plan.copyFor]?.from ?? NEWEST) },
+    );
   });
-  const lines = $derived(block && 'lines' in block ? block.lines : []);
+  const lines = $derived(block && 'lines' in block ? toPaste(block.lines) : []);
   const refused = $derived(block && 'refused' in block ? block.refused : []);
   /** A guest password the country publishes is shown (USB-39). */
   const showsGuest = $derived(plan.changed.guestPassword === undefined);
@@ -64,7 +71,8 @@
     ['set repeat ', 'passing'],
     ['set name ', 'name'],
     ['region ', 'regions'],
-    ['powersaving ', 'power'],
+    ['powersaving off', 'awake'],
+    ['powersaving on', 'power'],
   ] as const;
   function commentOf(part: (typeof PARTS)[number][1]): string {
     const file = plan.location?.country.file;
@@ -158,6 +166,16 @@
       {plan.failed ? texts.frame.failed : texts.frame.loading}
     </p>{/if}
   {#if lines.length > 0}
+    <h2>{t.copyFor}</h2>
+    <Choice
+      label={t.copyFor}
+      value={plan.copyFor}
+      options={COPY_FOR.map(({ from, to }, value) => ({ value, label: t.releases(from, to) }))}
+      onchoose={(value: number) => {
+        plan.copyFor = value;
+      }}
+    />
+    <p class="muted">{t.copyForAbout}</p>
     <section class="block terminal" lang="en">
       <div class="head">
         <span>{t.lines(lines.length)}</span>

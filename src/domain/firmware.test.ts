@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasAdvertLoc, isAtLeast, readVersion } from './firmware';
+import { COPY_FOR, hasAdvertLoc, isAtLeast, NEWEST, readVersion } from './firmware';
 
 describe('a version', () => {
   it('is MeshCore’s as it says (USB-17)', () => {
@@ -62,6 +62,16 @@ describe('a version', () => {
     expect(hasAdvertLoc([1, 19, 0])).toBe(true);
     expect(hasAdvertLoc([1, 18, 0])).toBe(false);
     expect(hasAdvertLoc('unknown')).toBe(false);
+  });
+
+  it('offers the copied commands for every release, each once, newest first (CMD-09)', () => {
+    expect(COPY_FOR[0]).toMatchObject({ from: NEWEST, to: null });
+    for (const [i, { from, to }] of COPY_FOR.entries()) {
+      const newer = COPY_FOR[i - 1];
+      if (!newer || !to) continue;
+      expect(isAtLeast(to, from)).toBe(true);
+      expect(isAtLeast(to, newer.from)).toBe(false);
+    }
   });
 
   it('is compared by its numbers', () => {

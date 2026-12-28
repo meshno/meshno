@@ -118,6 +118,8 @@ class Plan {
   task = $state<Task>('repeater');
   /** Channels with their regions (CHAN-43). */
   channelRegions = $state(true);
+  /** Which of `COPY_FOR` the copied commands are made for (CMD-09). */
+  copyFor = $state(0);
   place = $state.raw<Place | null>(null);
   limits = $state.raw<Limits>({});
   changed = $state.raw<Changed>({});
@@ -329,6 +331,7 @@ class Plan {
     this.noPassword = false;
     this.custom = [];
     this.channelRegions = true;
+    this.copyFor = 0;
     this.isRefused = false;
   }
 }

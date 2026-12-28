@@ -92,6 +92,12 @@ export function blockFor(
   return refused.length > 0 ? { refused } : { lines };
 }
 
+/** The block to paste by hand: power saving is off first, or the repeater sleeps part way (CMD-10). */
+export const toPaste = (lines: string[]): string[] => [
+  'powersaving off',
+  ...lines.filter((one) => one !== 'powersaving off'),
+];
+
 /** Refusals that leave no line to be made. */
 const ALONE: readonly Refusal[] = [
   'name',
@@ -267,7 +273,8 @@ function positionLines(
   { lat, lon }: Place,
   { gpsAdvert, hasAdvertLoc = false, keepsPosition = false }: Known,
 ): string[] {
-  if (share === 'gps') return ['gps on', 'gps advert share'];
+  const shares = hasAdvertLoc ? 'set advert.loc' : 'gps advert';
+  if (share === 'gps') return ['gps on', `${shares} share`];
   // A running repeater that shares nothing keeps its stored position, not zeroed (MESH-87).
   if (keepsPosition && share === 'no') return [];
   const [north, east] = share === 'pin' ? [lat, lon] : [0, 0];
@@ -275,11 +282,10 @@ function positionLines(
   const policy = share === 'pin' ? 'prefs' : 'none';
   const isSet =
     gpsAdvert === `> ${policy}` || (!hasAdvertLoc && gpsAdvert?.startsWith('Unknown command'));
-  return [
-    `set lat ${degrees(north)}`,
-    `set lon ${degrees(east)}`,
-    ...(isSet ? [] : [`${hasAdvertLoc ? 'set advert.loc' : 'gps advert'} ${policy}`]),
-  ];
+  const policyLine = isSet ? [] : [`${shares} ${policy}`];
+  // From 1.19 every board takes `none`, and then sends no position, whatever is stored.
+  if (hasAdvertLoc && share === 'no') return policyLine;
+  return [`set lat ${degrees(north)}`, `set lon ${degrees(east)}`, ...policyLine];
 }
 
 const degrees = (value: number): string => (Math.round(value * 1e5) / 1e5).toFixed(5);

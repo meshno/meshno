@@ -1,6 +1,7 @@
 // Sending to a node over USB (chapter 06). They load with the screens, not the first paint
 // (README, "Budgets").
 import type { Refusal } from '../domain/commands';
+import type { Release } from '../domain/firmware';
 
 export const sendTexts = {
   title: 'Send to the node',
@@ -17,14 +18,20 @@ export const sendTexts = {
     passing: '# how it passes messages on, and how often it adverts',
     name: '# its name, and where it stands',
     regions: (note: string | null) => (note ? `# regions: ${note}` : '# regions'),
-    power: '# power saving, then a restart that puts it all to use',
+    awake: '# power saving off for now: with it on, the node stops answering after 2 minutes',
+    power: '# power saving, then a restart that puts it all to use: paste these two together',
   },
+  copyFor: 'Commands for MeshCore',
+  releases: ([major, minor]: Release, to: Release | null) =>
+    `${String(major)}.${String(minor)} ${to ? `to ${String(to[0])}.${String(to[1])}` : 'or newer'}`,
+  copyForAbout:
+    'Only for commands you copy: sent by USB, MeshNO reads the version itself. Type ver in the console to see yours. EasySkyMesh 19 is MeshCore 1.19, and 16 to 18 are 1.16 to 1.18.',
   copy: 'Copy all',
   copied: 'Copied',
   copyFailed: 'The browser did not let it copy. Select the lines and copy them.',
   copyHasPasswords: 'Copied lines hold the passwords as they are, not as dots.',
   byHand:
-    'To paste them by hand into a serial console, send one line at a time and wait for its reply.',
+    'To paste them by hand into a serial console, send one line at a time and wait for its reply, but the last two together: with power saving on, the node may sleep before a reboot sent alone. The restart can take half a minute.',
   power:
     'The commands set no transmit power, so pasted by hand the board keeps the power it has. Sent by USB, MeshNO reads the board first and sets the power then, asking you where the board has an amplifier or less power than the setting.',
   timing: 'Timing is the start for any place. Tune it once the repeater stands where it will stay.',

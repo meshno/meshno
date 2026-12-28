@@ -55,6 +55,15 @@ export function isAtLeast(release: Release, than: Release): boolean {
   return true;
 }
 
+/**
+ * What the copied commands can be made for, newest first (CMD-09). A release that needs other
+ * commands is a line here, and the one before it gets its `to`.
+ */
+export const COPY_FOR: readonly { from: Release; to: Release | null }[] = [
+  { from: [1, 19, 0], to: null },
+  { from: [1, 16, 0], to: [1, 18, 0] },
+];
+
 /** `set advert.loc` came in 1.19 (SET-58). */
 export const hasAdvertLoc = (release: Version['release']): boolean =>
   typeof release !== 'string' && isAtLeast(release, [1, 19, 0]);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SimulatedTable } from '../../test/firmware';
 import { readFiles, siteOf } from '../../tools/site';
-import { blockFor, defaultRegionOf, NOT_READ, type Choices, type Known } from './commands';
+import { blockFor, defaultRegionOf, NOT_READ, toPaste, type Choices, type Known } from './commands';
 import type { Changed } from './settings';
 import { locate, regionsAt, type Site } from './regions';
 import { airports, moana, moanaData } from '../../test/invented';
@@ -138,12 +138,25 @@ describe('the block', () => {
     ['pin', null, ['set advert.loc prefs']],
     ['pin', '> prefs', []],
     ['pin', 'Unknown command', ['set advert.loc prefs']],
+    ['no', null, ['set advert.loc none']],
     ['no', 'Unknown command', ['set advert.loc none']],
     ['no', '> none', []],
-    ['gps', '> none', ['gps on', 'gps advert share']],
+    ['gps', '> none', ['gps on', 'set advert.loc share']],
   ])('from 1.19, position %s after %s (SET-58)', (sharePosition = 'pin', gpsAdvert, expected) => {
     const lines = linesOf({ changed: { sharePosition } }, { gpsAdvert, hasAdvertLoc: true });
     expect(lines.filter((one) => /^gps |advert\.loc/.test(one))).toEqual(expected);
+    // The stored position goes with the pin alone.
+    expect(lines.some((one) => /^set l(at|on) /.test(one))).toBe(sharePosition === 'pin');
+  });
+
+  it('starts what is pasted by hand with power saving off, once (CMD-10)', () => {
+    expect(toPaste(['a', 'powersaving on', 'reboot'])).toEqual([
+      'powersaving off',
+      'a',
+      'powersaving on',
+      'reboot',
+    ]);
+    expect(toPaste(['a', 'powersaving off', 'reboot'])).toEqual(['powersaving off', 'a', 'reboot']);
   });
 
   it('refuses one password for both, but not on a running repeater (SET-55, MESH-102)', () => {

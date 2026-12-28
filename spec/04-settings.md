@@ -5,7 +5,7 @@ chapter 06 (USB) and chapter 07 (mesh) send what this chapter makes. Timing is c
 
 Evidence: **F** firmware, as `file:line` at tag `repeater-v1.18.0` unless another is given
 (files without a folder are in `src/helpers`). **S** the simulated region table described under
-*Tested*. **O** a decision of the project.
+*Tested*. **H** seen on a radio. **O** a decision of the project.
 
 ## Values
 
@@ -75,9 +75,9 @@ gives 84; 64 times `a` (read as `A`) gives 76.
 | SET-54 | Owner info is at most 119 bytes, and `\|` in it is a line break: `set owner.info <text>`, sent only if filled in. The page says that anyone can read it without logging in. | F `CommonCLI.h:67`, `CommonCLI.cpp:577-587`, `examples/simple_repeater/MyMesh.cpp:586-587`; O |
 | SET-55 | A password is at most 15 bytes, with spaces at the ends removed, other white space kept: `set guest.password <p>` and `password <p>`, each sent only if filled in. One of only spaces is refused, and so is the same one for both: from 1.19.0 a repeater refuses it, and before, it lets a guest in as admin. | F `CommonCLI.h:31,39`, `CommonCLI.cpp:267-272,513-516`; `CommonCLI.cpp:270-280,491-502@repeater-v1.19.0` |
 | SET-56 | The position is shared from the pin, from the repeater's GPS, or not at all; as the settings recommend. On a running repeater see MESH-87. | O |
-| SET-57 | From the pin: `set lat <n>`, `set lon <n>`, with five decimals. Not at all: both 0, as an earlier position would otherwise be sent on. | F `CommonCLI.cpp:170-180,542-549`; O |
+| SET-57 | From the pin: `set lat <n>`, `set lon <n>`, with five decimals. Not at all: both 0, as an earlier position would otherwise be sent on; but on 1.19.0 or newer neither, as every board takes `none` there (SET-58). | F `CommonCLI.cpp:170-180,542-549`; O |
 | SET-58 | From the pin: also `gps advert prefs`, which shares the stored position. Not at all: `gps advert none`, as `prefs` would share 0, 0. Neither is sent where `gps advert` answered so already, or `Unknown command`, as a board without GPS commands does. An answer that is missing is no reason to leave it out. So it is in the copied block too, and over the mesh when `gps advert` was not read. A repeater read as 1.19.0 or newer gets `set advert.loc prefs` or `none` in its place, which boards without GPS know too, so it is sent after `Unknown command` as well. | F `CommonCLI.cpp:346,390-416,482`, `AdvertDataHelpers.h:29-30`, the same at 1.15.0, 1.16.0 and 1.17.1; O |
-| SET-59 | From the GPS: `gps on`, `gps advert share`, on 1.19.0 too: a board without GPS would take `set advert.loc share`. | F `CommonCLI.cpp:347-354,409-412` |
+| SET-59 | From the GPS: `gps on`, `gps advert share`; on 1.19.0 or newer `gps on`, `set advert.loc share`, which boards built without GPS commands take too. A board with no GPS then sends 0, 0, and not an earlier position. | F `CommonCLI.cpp:347-354,409-412`; `CommonCLI.cpp:476-490@repeater-v1.19.0` |
 | SET-60 | Until `gps advert` has been answered as SET-58 sets it, or `set advert.loc` as done, or `Unknown command`, the page does not say that the position is no longer shared, nor that only the pin is. | F `CommonCLI.cpp:390-416`; O |
 | SET-61 | `gps advert` is not read again after it is set, over USB or the mesh: the reply of the set is the check. | O |
 
@@ -86,13 +86,15 @@ gives 84; 64 times `a` (read as `A`) gives 76.
 | ID | requirement | evidence |
 |---|---|---|
 | CMD-01 | The block for USB is these lines in this order: SET-10 to SET-14; SET-28; SET-15 to SET-23; `set name`; position; `gps …`; guest password; owner info; admin password; REG-20; SET-25; REG-21 to REG-26; `powersaving`; `reboot`. | O; `powersaving` last but one, see USB-26 |
-| CMD-02 | One list of lines is shown, copied and sent. What is shown is what is sent. | O, USB-22 |
+| CMD-02 | One list of lines is shown and copied. In a run, what is shown is what is sent. | O, USB-22 |
 | CMD-03 | Comments in the block start with `#`, explain it, include the country's note on its tree, and are neither sent nor copied. | O |
 | CMD-04 | With no repeater read, the block is made for one that has no regions, and whose other settings are not known. It has no `set tx` (CMD-07). | O |
 | CMD-05 | A line longer than its transport allows is not made: 158 bytes over USB, and over the mesh as chapter 07 says. | F, USB-08 |
 | CMD-06 | With no place, or no place part in the name (CTRY-55), there is no block. | O |
 | CMD-07 | `set tx` is in the block only after the board has been read and the power settled (USB-27 to USB-29, USB-47). | F `variants/ikoka_stick_nrf/platformio.ini:66-71` is built for 9 dBm "to avoid hardware damage", `variants/station_g2/platformio.ini:20-21` for 7, with 19 the most "without burning out the PA"; a repeater does not hold `set tx` to that: `CommonRadioPrefs.cpp:141-145`, `radiolib/RadioLibWrappers.cpp:50-55`; O |
 | CMD-08 | Where the block has no `set tx`, the page says that the board keeps the power it has. | O |
+| CMD-09 | The commands to copy are made for a MeshCore release the user chooses: `1.19 or newer`, chosen from the start, or `1.16 to 1.18`. They differ in SET-58. A later release that needs other commands is one more choice (`COPY_FOR` in `src/domain/firmware.ts`). It has no part in what is sent by USB or over the mesh, which goes by the release read. | O (2026-12-28), after a user with 1.19 on a board without GPS had to send `set advert.loc prefs` by hand; H Heltec V3, 1.19.0 built without GPS support: with `none` set, `gps advert prefs` is `Unknown command` and it stays `none`; `set advert.loc prefs` is `OK`, and kept over a restart |
+| CMD-10 | What is copied begins with `powersaving off`, and has it once. The page says to paste the last two lines together. `region save` stays after `region default`, which saves too: it alone says that saving failed. | H Heltec V3, 1.19.0, more than 2 minutes up: `reboot` sent after `powersaving on` was lost, and both in one paste restarted it after 30 s, 3 of 3; with power saving on it stopped answering between 113 and 123 s after its start; F `CommonCLI.cpp:913-917,957-977` |
 
 60.3975, 5.3245 in Bergen, nothing changed by the user, no repeater read:
 

@@ -274,10 +274,28 @@ test('opens Why regions from the hop limit and Back returns to the send step (UI
 }) => {
   await toSend(page);
   await page.locator('main, body').getByRole('link', { name: 'Why regions' }).last().click();
-  await expect(page.getByRole('heading', { name: 'You send a message', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Why regions', level: 1 })).toBeVisible();
   expect(new URL(page.url()).search).toBe('?p=why');
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Send to the node' })).toBeVisible();
   expect(new URL(page.url()).search).toBe('');
   await expect(page.locator('pre')).toContainText('set name NO-');
+});
+
+test('makes the commands to copy for the MeshCore release chosen (CMD-09)', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /New repeater/ }).click();
+  await page.getByRole('combobox').fill('bergen');
+  await page.getByRole('option').first().getByRole('button').click();
+  await page.getByRole('button', { name: 'Yes, it stands here' }).click();
+  await page.getByText('From the pin', { exact: true }).click();
+  await page.getByRole('button', { name: 'Continue to regions' }).click();
+  await page.getByRole('button', { name: 'Continue to send' }).click();
+  const block = page.locator('pre');
+  await expect(page.getByRole('radio', { name: '1.19 or newer' })).toBeChecked();
+  await expect(block).toContainText('set advert.loc prefs');
+  await expect(block).not.toContainText('gps advert');
+  await page.getByText('1.16 to 1.18', { exact: true }).click();
+  await expect(block).toContainText('gps advert prefs');
+  await expect(block).not.toContainText('advert.loc');
 });

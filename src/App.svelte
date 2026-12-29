@@ -242,7 +242,7 @@
       x: number;
       y: number;
       height: number;
-      isAtTop: boolean;
+      scrolled: number;
       isOnHead: boolean;
     } | null = null;
     let isMine: boolean | null = null;
@@ -256,7 +256,7 @@
         x: touch.clientX,
         y: touch.clientY,
         height: element.getBoundingClientRect().height,
-        isAtTop: (body?.scrollTop ?? 0) <= 0,
+        scrolled: body?.scrollTop ?? 0,
         isOnHead: !(target instanceof Node && body?.contains(target)),
       };
       isMine = null;
@@ -271,7 +271,8 @@
         const isUpright = Math.abs(dy) > Math.abs(dx);
         isMine =
           isUpright &&
-          (start.isOnHead || (!isRead && ((dy < 0 && !isRaised) || (dy > 0 && start.isAtTop))));
+          (start.isOnHead ||
+            (!isRead && ((dy < 0 && !isRaised) || (dy > 0 && start.scrolled <= 0))));
       }
       if (!isMine) return;
       event.preventDefault();
@@ -280,7 +281,8 @@
       if (start.isOnHead) dragged = held(start.height - dy, restHeight, height * RAISED);
       else {
         dragged = held(Math.min(start.height - dy, height * RAISED), restHeight, height * RAISED);
-        if (dy < 0) body?.scrollTo(0, Math.max(0, past));
+        // From where it was: a low sheet may be scrolled to its answer (UI-93).
+        if (dy < 0) body?.scrollTo(0, start.scrolled + Math.max(0, past));
       }
     };
     const onend = ({ timeStamp }: TouchEvent): void => {

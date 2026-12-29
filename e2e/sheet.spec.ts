@@ -124,6 +124,24 @@ test('one long swipe raises it and goes on to scroll, and a short one raises it'
   expect(await body.evaluate((element) => element.scrollTop)).toBeGreaterThan(20);
 });
 
+test('a sheet opened at an answer further down stays there as it is raised (UI-03, UI-93)', async ({
+  page,
+}) => {
+  await page.goto('/#link=1&task=companion&at=59.05328_10.03517');
+  await expect(page.getByRole('heading', { name: 'Channels for Larvik' })).toBeVisible();
+  await page.getByRole('link', { name: 'Countries' }).tap();
+  await expect.poll(() => share(page)).toBeCloseTo(0.56, 1);
+  const body = page.locator('main .body');
+  const scrolled = () => body.evaluate((element) => element.scrollTop);
+  await expect.poll(scrolled).toBeGreaterThan(100);
+  await page.waitForTimeout(600);
+  const before = await scrolled();
+  const { height } = page.viewportSize() ?? { height: 0 };
+  await swipe(page, [200, height - 60], [200, height - 110]);
+  await expect.poll(() => share(page)).toBeCloseTo(0.95, 1);
+  expect(await scrolled()).toBeCloseTo(before, 0);
+});
+
 test('follows the finger, settles where it is let go, and a tap does not move it', async ({
   page,
 }) => {

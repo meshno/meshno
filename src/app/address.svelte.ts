@@ -8,7 +8,7 @@ import {
   type Dropped,
   type Note,
 } from '../domain/earlier';
-import { readLink, writeLink, type Link, type Refusal } from '../domain/link';
+import { LINK_STEPS, readLink, writeLink, type Link, type Refusal } from '../domain/link';
 import { locate, wrongLimits } from '../domain/regions';
 import { loader, plan, type Step } from './plan.svelte';
 
@@ -32,11 +32,13 @@ class Address {
 
   /** The present plan, as the address holds it (LINK-11, LINK-13, LINK-14). */
   readonly text = $derived.by(() => {
-    if (plan.step === 'start') return '';
+    // A country's page is linked without the plan under it (LINK-10).
+    if (plan.step === 'start' || plan.page === 'countries') return '';
     if (plan.task === 'existing') return writeLink(linkOf({ task: 'update' }));
     return writeLink(
       linkOf({
         task: plan.task,
+        step: LINK_STEPS.find((step) => step === plan.step) ?? null,
         at: plan.place,
         name: plan.typed,
         changed: plan.changed,
@@ -145,7 +147,7 @@ class Address {
     return wrong === undefined ? read : { kind: 'wrong', key: `limit.${wrong}` };
   }
 
-  /** The plan it holds, at the first screen of its task (UI-25); it sends nothing (LINK-15). */
+  /** The plan it holds, at its step or the first screen of its task (UI-25); it sends nothing (LINK-15). */
   async #apply(link: Link): Promise<void> {
     plan.clear();
     plan.task = link.task === 'update' ? 'existing' : link.task;
@@ -155,7 +157,11 @@ class Address {
     plan.custom = link.regions;
     plan.channelRegions = link.channelRegions;
     if (link.at && !(await plan.put(link.at))) throw new Error('not loaded');
-    const step: Step = link.at ? plan.firstStep : plan.task === 'existing' ? 'connect' : 'find';
+    const step: Step = link.at
+      ? (link.step ?? plan.firstStep)
+      : plan.task === 'existing'
+        ? 'connect'
+        : 'find';
     // Opened at its task, not behind a page (UI-23), but for a link to a country's (UI-92).
     const { searchParams } = new URL(location.href);
     const isCountry =
@@ -172,6 +178,7 @@ class Address {
 }
 
 const linkOf = (link: Partial<Link> & Pick<Link, 'task'>): Link => ({
+  step: null,
   at: null,
   name: null,
   changed: {},

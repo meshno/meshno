@@ -34,7 +34,10 @@
     });
   });
 
-  atlas.wanted = asked.get('region');
+  atlas.wanted =
+    asked.has('region') || asked.has('level')
+      ? { level: asked.get('level'), region: asked.get('region') }
+      : null;
   let chosen = $state(asked.get('country'));
   let isComparing = $state(asked.get('country') === COMPARE);
   /** The country chosen is the pin's. */
@@ -50,18 +53,35 @@
     );
   });
 
+  /** The region or level chosen, with its country; not what a pin gets until one is pressed. */
+  const picked = $derived.by((): { country: string; region?: string; level?: string } | null => {
+    if (!file || tab !== 'regions') return null;
+    const country = file.id;
+    const { wanted, region, level, levels } = atlas;
+    if (wanted?.region) return { country, region: wanted.region };
+    if (wanted?.level) return { country, level: wanted.level };
+    if (atlas.pin) {
+      const one = atlas.picked;
+      // The country's own and those of all have no page.
+      const hasPage = one && one.level !== 'country' && one.level !== 'always';
+      return hasPage ? { country: one.country, region: one.name } : null;
+    }
+    if (atlas.country?.file.id !== country) return null;
+    if (region) return { country, region: region.name };
+    return level && level !== levels[0] ? { country, level: level.id } : null;
+  });
+
   // What is shown is in the address, to be linked, but not a country known from a place (LINK-10).
   $effect(() => {
     if (!file || plan.page !== 'countries' || address.opening !== null) return;
     // Only one chosen, not what a pin gets.
-    const region = tab === 'regions' && !atlas.pin && (atlas.wanted ?? atlas.region?.name);
-    const isPlaces = !region && (isPins || (chosen !== file.id && plan.location !== null));
+    const isPlaces = isPins || (chosen !== file.id && plan.location !== null);
     const shown = isComparing
       ? { country: COMPARE }
       : {
           ...(!isPlaces && { country: file.id }),
           ...(tab !== 'regions' && { tab }),
-          ...(region && { region }),
+          ...picked,
         };
     history.replaceState(history.state, '', plan.urlOf('countries', shown));
   });

@@ -88,10 +88,6 @@
       .sort((a, b) => a.title.localeCompare(b.title, country?.file.languages[0]));
   });
 
-  /** To the region alone, with nothing of a plan (LINK-10). */
-  const link = $derived(
-    region ? plan.urlOf('countries', { country: id, region: region.name }).replace(/#.*/, '') : '',
-  );
   /** What every repeater in the country carries beside those with ground. */
   const always = $derived(
     country ? [country.file.tag, ...country.file.always.map((one) => one.region)].join(', ') : '',
@@ -256,9 +252,6 @@
     <code>{region.name}</code>
     <button class="small" onclick={() => void copy(region.name)}>
       {copied === region.name ? t.copied : t.copy}
-    </button>
-    <button class="small" onclick={() => void copy(link)}>
-      {copied === link ? t.copied : t.copyLink}
     </button>
   </p>
   <p>

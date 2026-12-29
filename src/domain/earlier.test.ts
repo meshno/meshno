@@ -23,7 +23,7 @@ describe('earlier links (LINK-30 to LINK-37)', () => {
       '@BS8mA4wC~c3~L1~U6~A0~Fauto~G4~X1~35~525~gx~nSkuteviken',
     );
     expect(writeLink(link)).toBe(
-      'link=1&task=repeater&name=Skuteviken&codingRate=8&dutyCycle=10&txPower=22&agcResetInterval=4&femRxGain=off&loopDetect=minimal&multiAcks=0&floodMax=64&floodMaxAdvert=8&advertInterval=0&floodAdvertHours=key&unscoped=limit&unscopedHops=6&defaultRegion=none&powerSaving=on&sharePosition=pin&limit.no.landsdel=50&limit.no.fylke=25&limit.no.kommune=5&limit.no.by=25&limit.border=25&at=60.39750,5.32450',
+      'link=1&task=repeater&name=Skuteviken&codingRate=8&dutyCycle=10&txPower=22&agcResetInterval=4&femRxGain=off&loopDetect=minimal&multiAcks=0&floodMax=64&floodMaxAdvert=8&advertInterval=0&floodAdvertHours=key&unscoped=limit&unscopedHops=6&defaultRegion=none&powerSaving=on&sharePosition=pin&limit.no.landsdel=50&limit.no.fylke=25&limit.no.kommune=5&limit.no.by=25&limit.border=25&at=60.39750_5.32450',
     );
     // Limit 7, left out, had nowhere to go, and is not named.
     expect(dropped).toEqual(['password']);
@@ -114,7 +114,7 @@ describe('earlier links (LINK-30 to LINK-37)', () => {
   it('keeps a companion’s own keys, and drops the other task’s, named together (LINK-37)', () => {
     const { link, dropped } = converted(`v1~${BERGEN}~c3~t20~s`);
     expect(writeLink(link)).toBe(
-      'link=1&task=companion&limit.no.landsdel=50&limit.no.fylke=25&limit.no.kommune=0&limit.no.by=25&limit.border=0&channelRegions=out&at=60.39750,5.32450',
+      'link=1&task=companion&limit.no.landsdel=50&limit.no.fylke=25&limit.no.kommune=0&limit.no.by=25&limit.border=0&channelRegions=out&at=60.39750_5.32450',
     );
     expect(dropped).toEqual(['repeaterSettings']);
     expect(converted(`${BERGEN}~s`).dropped).toEqual(['channelRegions']);

@@ -9,9 +9,15 @@ import { hasControl, isValid, wrongChanges, type Changed } from './settings';
 
 export type LinkTask = 'repeater' | 'companion' | 'update';
 
+/** A repeater's steps after its first, which a link may open at (UI-25). */
+export const LINK_STEPS = ['name', 'regions', 'send'] as const;
+export type LinkStep = (typeof LINK_STEPS)[number];
+
 /** What a link holds; nothing of LINK-13. */
 export interface Link {
   task: LinkTask;
+  /** Null is the first of its task. */
+  step: LinkStep | null;
   at: Place | null;
   /** The place part typed; null where none was, and the suggestion stands (CTRY-54). */
   name: string | null;
@@ -72,7 +78,7 @@ const isLimit = (key: string): boolean =>
 
 /** Which tasks a key belongs to; null is none of ours. */
 function tasksOf(key: string): readonly LinkTask[] | null {
-  if (key === 'name' || key === 'regions' || isSetting(key)) return ['repeater'];
+  if (key === 'step' || key === 'name' || key === 'regions' || isSetting(key)) return ['repeater'];
   if (key === 'channelRegions') return ['companion'];
   if (key === 'at' || isLimit(key)) return ['repeater', 'companion'];
   return null;
@@ -82,7 +88,8 @@ function tasksOf(key: string): readonly LinkTask[] | null {
 export const PLAIN = /^\d+(\.\d+)?$/;
 const plain = (n: number): string =>
   Number.isInteger(n) ? String(n) : n.toFixed(5).replace(/0+$/, '');
-const AT = /^(-?\d{1,2}\.\d{5}),(-?\d{1,3}\.\d{5})$/;
+/** Older links have a comma, at which many apps end a link in a text (LINK-22). */
+const AT = /^(-?\d{1,2}\.\d{5})[_,](-?\d{1,3}\.\d{5})$/;
 
 /** A name part as SET-04 and SET-52; its length depends on the place (CTRY-55). */
 export const isNamePart = (name: string): boolean => !hasControl(name) && !REFUSED.test(name);
@@ -93,6 +100,7 @@ export function writeLink(link: Link): string {
   if (link.task === 'update' || !link.at) return head;
   const fields: [string, string][] = [];
   if (link.task === 'repeater') {
+    if (link.step) fields.push(['step', link.step]);
     if (link.name !== null && isNamePart(link.name)) fields.push(['name', link.name]);
     const wrong = new Set(wrongChanges(link.changed));
     for (const key of SETTINGS) {
@@ -104,7 +112,7 @@ export function writeLink(link: Link): string {
       ]);
     }
     const regions = [...new Set(link.regions.filter(isCustomName))];
-    if (regions.length > 0) fields.push(['regions', regions.join(',')]);
+    if (regions.length > 0) fields.push(['regions', regions.join('.')]);
   }
   for (const [country, levels] of Object.entries(link.limits.levels ?? {})) {
     for (const [level, km] of Object.entries(levels ?? {})) {
@@ -114,11 +122,15 @@ export function writeLink(link: Link): string {
   if (link.limits.border !== undefined) fields.push(['limit.border', plain(link.limits.border)]);
   if (link.task === 'companion' && !link.channelRegions) fields.push(['channelRegions', 'out']);
   const body = fields.map(([key, value]) => `&${key}=${encode(value)}`).join('');
-  return `${head}${body}&at=${link.at.lat.toFixed(5)},${link.at.lon.toFixed(5)}`;
+  return `${head}${body}&at=${link.at.lat.toFixed(5)}_${link.at.lon.toFixed(5)}`;
 }
 
-/** Percent-encoded as UTF-8; a region list keeps its commas (LINK-21). */
-const encode = (value: string): string => value.split(',').map(encodeURIComponent).join(',');
+/** Percent-encoded as UTF-8, with the marks that may end a link in a text (LINK-21). */
+const encode = (value: string): string =>
+  encodeURIComponent(value).replace(
+    /[!'()*]/g,
+    (mark) => `%${mark.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
 
 /** A link as it stands after `#`, read whole or refused whole (LINK-03). */
 export function readLink(text: string): Link | Refusal {
@@ -142,6 +154,7 @@ export function readLink(text: string): Link | Refusal {
 
   const link: Link = {
     task,
+    step: null,
     at: null,
     name: null,
     changed: {},
@@ -161,8 +174,8 @@ export function readLink(text: string): Link | Refusal {
     const tasks = tasksOf(key);
     if (!tasks) return wrong(null);
     if (!tasks.includes(task) || raw === null) return wrong(key);
-    // A list's commas are its own, so its names are decoded each (LINK-21).
-    const parts = key === 'regions' ? raw.split(',').map(decode) : [decode(raw)];
+    // What parts a list is its own, so its names are decoded each (LINK-21).
+    const parts = key === 'regions' ? raw.split(/[.,]/).map(decode) : [decode(raw)];
     if (parts.some((part) => part === null || hasControl(part))) return wrong(key);
     const value = parts.join(',');
     if (value === '' && key !== 'name') return wrong(key);
@@ -195,6 +208,10 @@ function take(link: Link, key: string, value: string): boolean {
     if (Math.abs(place.lat) > 90 || Math.abs(place.lon) > 180) return false;
     link.at = place;
     return true;
+  }
+  if (key === 'step') {
+    link.step = LINK_STEPS.find((step) => step === value) ?? null;
+    return link.step !== null;
   }
   if (key === 'name') {
     link.name = value;

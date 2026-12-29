@@ -4,6 +4,7 @@ import { readLink, writeLink, type Link } from './link';
 const BERGEN = { lat: 60.3975, lon: 5.3245 };
 const empty: Link = {
   task: 'repeater',
+  step: null,
   at: null,
   name: null,
   changed: {},
@@ -11,7 +12,7 @@ const empty: Link = {
   limits: {},
   channelRegions: true,
 };
-const AT = '&at=60.39750,5.32450';
+const AT = '&at=60.39750_5.32450';
 
 describe('writing a link (chapter 05)', () => {
   it('writes the chapter’s example', () => {
@@ -23,7 +24,7 @@ describe('writing a link (chapter 05)', () => {
       limits: { levels: { no: { kommune: 10 } } },
     };
     expect(writeLink(link)).toBe(
-      'link=1&task=repeater&name=Skuteviken&floodMax=32&limit.no.kommune=10&at=60.39750,5.32450',
+      'link=1&task=repeater&name=Skuteviken&floodMax=32&limit.no.kommune=10&at=60.39750_5.32450',
     );
     expect(readLink(writeLink(link))).toEqual(link);
   });
@@ -44,7 +45,7 @@ describe('writing a link (chapter 05)', () => {
       regions: ['ok', 'not ok'],
     });
     expect(text).toBe(
-      'link=1&task=repeater&femRxGain=none&floodAdvertHours=key&regions=ok&at=60.39750,5.32450',
+      'link=1&task=repeater&femRxGain=none&floodAdvertHours=key&regions=ok&at=60.39750_5.32450',
     );
   });
 
@@ -52,8 +53,29 @@ describe('writing a link (chapter 05)', () => {
     const link: Link = { ...empty, at: BERGEN, name: 'Ålesund + nord', regions: ['Øst', 'b'] };
     const text = writeLink(link);
     expect(text).toContain('name=%C3%85lesund%20%2B%20nord');
-    expect(text).toContain('regions=%C3%98st,b');
+    expect(text).toContain('regions=%C3%98st.b');
     expect(readLink(text)).toEqual(link);
+  });
+
+  it('has nothing at which an app ends a link in a text, and reads the commas of before (LINK-21, LINK-22)', () => {
+    const link: Link = { ...empty, at: BERGEN, name: "Nes (nord)'!", regions: ['a', 'b'] };
+    const text = writeLink(link);
+    expect(text).not.toMatch(/[,!'()*]/);
+    expect(readLink(text)).toEqual(link);
+    expect(readLink('link=1&task=repeater&regions=a,b&at=60.39750,5.32450')).toEqual({
+      ...link,
+      name: null,
+    });
+  });
+
+  it('holds a repeater’s step, with its place alone (UI-25)', () => {
+    const link: Link = { ...empty, step: 'send', at: BERGEN };
+    expect(writeLink(link)).toBe(`link=1&task=repeater&step=send${AT}`);
+    expect(readLink(writeLink(link))).toEqual(link);
+    expect(writeLink({ ...link, task: 'companion' })).toBe(`link=1&task=companion${AT}`);
+    for (const text of [`&step=place${AT}`, '&step=send'])
+      expect(readLink(`link=1&task=repeater${text}`)).toHaveProperty('kind', 'wrong');
+    expect(readLink(`link=1&task=companion&step=send${AT}`)).toHaveProperty('kind', 'wrong');
   });
 
   it('keeps a companion’s keys to its own', () => {
@@ -67,7 +89,7 @@ describe('writing a link (chapter 05)', () => {
       channelRegions: false,
     };
     expect(writeLink(link)).toBe(
-      'link=1&task=companion&limit.border=0&channelRegions=out&at=60.39750,5.32450',
+      'link=1&task=companion&limit.border=0&channelRegions=out&at=60.39750_5.32450',
     );
   });
 });

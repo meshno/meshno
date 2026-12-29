@@ -156,7 +156,6 @@ export const pageTexts = {
       start: 'New repeater here',
       copy: 'Copy',
       copied: 'Copied',
-      copyLink: 'Copy link',
       /** One region, for whoever comes by a link to it (UI-101). */
       is: (country: string, level: string) => `A MeshCore region in ${country} (${level}).`,
       scoped: (name: string) =>

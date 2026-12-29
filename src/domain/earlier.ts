@@ -298,6 +298,7 @@ export function fromEarlier(
   const { at } = earlier;
   const link: Link = {
     task: earlier.task,
+    step: null,
     at,
     name: earlier.task === 'repeater' ? earlier.name : null,
     changed: earlier.task === 'repeater' ? earlier.changed : {},

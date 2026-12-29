@@ -2,7 +2,7 @@
 import { expect, test } from './site';
 
 const LINK =
-  'link=1&task=repeater&name=Skuteviken&floodMax=32&limit.no.kommune=10&at=60.39750,5.32450';
+  'link=1&task=repeater&name=Skuteviken&floodMax=32&limit.no.kommune=10&at=60.39750_5.32450';
 const hash = (page: { url: () => string }): string => new URL(page.url()).hash.slice(1);
 
 test(
@@ -20,16 +20,33 @@ test(
     await page.getByLabel('Place, as people nearby call it').fill('Nordnes');
     await expect.poll(() => hash(page)).toContain('name=Nordnes');
 
+    expect(hash(page)).toContain('&step=name&');
+
     // Back to the place: its entry gets the present plan (UI-21).
     await page.goBack();
     await expect(page.getByText('Is this where it will stand?')).toBeVisible();
     expect(hash(page)).toContain('name=Nordnes');
+    expect(hash(page)).not.toContain('step=');
 
     // The start holds nothing (LINK-14).
     await page.getByRole('button', { name: /start over/ }).click();
     await expect.poll(() => hash(page)).toBe('');
   },
 );
+
+test('opens a repeater’s link at its last screen, ready to be sent (UI-25)', async ({ page }) => {
+  await page.goto(`/#${LINK}`);
+  await page.getByRole('button', { name: 'Yes, it stands here' }).click();
+  await page.getByRole('button', { name: /^Continue/ }).click();
+  await page.getByRole('button', { name: /^Continue/ }).click();
+  await expect.poll(() => hash(page)).toContain('&step=send&');
+  const link = page.url();
+  await page.goto('about:blank');
+  await page.goto(link);
+  await expect(page.getByText('Commands for MeshCore').first()).toBeVisible();
+  await expect(page.getByText(/^set name .*Skuteviken/)).toBeVisible();
+  expect(page.url()).toBe(link);
+});
 
 test('opens a companion’s link at its channels, and a link without a place at the search', async ({
   page,
@@ -76,7 +93,7 @@ test('converts an earlier link, dropping its password', async ({ page }) => {
   await expect(notice).toContainText('default region as it was');
   await expect(page.getByText('Is this where it will stand?')).toBeVisible();
   expect(hash(page)).toMatch(
-    /^link=1&task=repeater&name=Skuteviken&codingRate=8&.*&at=60\.39750,5\.32450$/,
+    /^link=1&task=repeater&name=Skuteviken&codingRate=8&.*&at=60\.39750_5\.32450$/,
   );
   expect(hash(page)).not.toContain('gx');
 });

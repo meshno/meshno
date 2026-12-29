@@ -11,7 +11,7 @@ class Atlas {
   /** By its name: the one that stands out. */
   chosen = $state<string | null>(null);
   /** What a link asks for, until its country is there (UI-101). */
-  wanted = $state<string | null>(null);
+  wanted = $state.raw<{ level: string | null; region: string | null } | null>(null);
 
   readonly country = $derived<Country | null>(this.site?.countries[0] ?? null);
   readonly levels = $derived(this.country ? levelsOf(this.country) : []);
@@ -76,10 +76,12 @@ class Atlas {
     this.wanted = null;
     const level = this.levels.find((one) =>
       this.country
-        ? regionsOfLevel(this.country, one, site).some(({ name }) => name === wanted)
+        ? regionsOfLevel(this.country, one, site).some(({ name }) => name === wanted.region)
         : false,
     );
-    if (level) this.show(level.id, wanted);
+    // A level that is not there is as if left out.
+    if (level) this.show(level.id, wanted.region);
+    else if (wanted.level !== null) this.show(wanted.level);
   }
 
   show(level: string, name: string | null = null): void {

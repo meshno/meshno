@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from './site';
 
-const LINK = 'link=1&task=repeater&name=Skuteviken&at=60.39750,5.32450';
+const LINK = 'link=1&task=repeater&name=Skuteviken&at=60.39750_5.32450';
 
 test(
   'Why regions shows on the map what it says, and gives the view back (UI-90, MAP-99, MAP-100)',
@@ -364,7 +364,7 @@ test('Countries tells no country of a place, and opens over a plan (UI-92, LINK-
   await page.getByRole('link', { name: 'Countries' }).click();
   await expect(page.getByRole('radio', { name: 'Norway' })).toBeChecked();
   await page.getByRole('tab', { name: 'Names' }).click();
-  await expect(page).toHaveURL(/\?p=countries&tab=names#link/);
+  await expect(page).toHaveURL(/\?p=countries&tab=names$/);
   await page.goto('about:blank');
   await page.goto(`/?p=countries&country=se${plan}`);
   await expect(page.getByRole('radio', { name: 'Sweden' })).toBeChecked();
@@ -381,6 +381,12 @@ test('Countries tells no country of a place, and opens over a plan (UI-92, LINK-
   await page.getByRole('option').getByRole('button').click();
   await expect(page.getByRole('radio', { name: 'Sweden' })).toBeChecked();
   await expect(page).toHaveURL(/\?p=countries$/);
+  // One of its regions is, once pressed.
+  const region = page.locator('.row').filter({ hasText: 'se-m' }).first();
+  await region.click();
+  await expect(page).toHaveURL(/\?p=countries&country=se&region=se-m[^&#]*$/);
+  await region.click();
+  await expect(page).toHaveURL(/\?p=countries$/);
 });
 
 test('a link to a region explains it, and starts a node in its middle (UI-101)', async ({
@@ -394,8 +400,10 @@ test('a link to a region explains it, and starts a node in its middle (UI-101)',
 
   // Another, and none.
   await page.getByRole('button', { name: '‹ All of them' }).click();
-  await expect(page).toHaveURL(/\?p=countries&country=no$/);
+  await expect(page).toHaveURL(/\?p=countries&country=no&level=by$/);
   await page.getByRole('button', { name: 'fylke', exact: true }).click();
+  await expect(page).toHaveURL(/&country=no&level=fylke$/);
+  await page.reload();
   await page.getByRole('button', { name: /no-50$/ }).click();
   await expect(page).toHaveURL(/&country=no&region=no-50$/);
 
